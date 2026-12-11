@@ -32,7 +32,7 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 	if ( isset( $_POST["certificate_nonce"] ) && wp_verify_nonce( $_POST['certificate_nonce'], 'certificate') ) {
 
 	$enable_expiry = isset($_POST['enable_expiry']) ? intval($_POST['enable_expiry']) : 0;
-	$prefix = isset($_POST['prefix']) ? str_replace(' ', '', $_POST['prefix']) : '';
+	$prefix = isset($_POST['prefix']) ? str_replace(' ', '', wp_unslash( $_POST['prefix'] ) ) : '';
 	$certificate_id = '';
 
 	if ( $enable_expiry == 2 ) {
@@ -53,29 +53,16 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 		'certificate_size'                 => isset($_POST["certificateSize"]) ? $_POST['certificateSize'] : "Landscape",
 		'paper_size'                       => isset($_POST["paperSize"]) ? sanitize_text_field($_POST['paperSize']) : "A4",
 		'certificate_font'                 => htmlspecialchars( preg_replace( '#<script(.*?)>(.*?)</script>#is', '', sanitize_textarea_field( wp_unslash( $_POST['certificate_font'] ) ) ), ENT_QUOTES ),
-		'title'                            => sanitize_text_field( $_POST["certificate_title"] ),
-		//'content' => wp_kses_post( $_POST["certificate_template"] ),
-		'content'                          => wp_kses_post($_POST["certificate_template"],
-		array(
-			'b'    => array(),
-			'i'    => array(),
-			'u'    => array(),
-			'br'   => array(),
-			'p'    => array(
-				'style' => array(),
-			),
-			'span' => array(
-				'style' => array(),
-			),
-		)
-		),
-		'logo'                             => isset($_POST["certificate_logo"]) ? $_POST["certificate_logo"] : "",
-		'logo_style'                       => isset($_POST['certificate_logo_style']) ? $_POST['certificate_logo_style'] : "",
-		'background'                       => isset($_POST["certificate_background"]) ? $_POST["certificate_background"] : plugins_url( '../assets/default-certificate-background.png', __FILE__ ),
+		'title'                            => sanitize_text_field( wp_unslash( $_POST["certificate_title"] ) ),
+		// WordPress slashes $_POST; without wp_unslash() every save adds another backslash before quotes.
+		'content'                          => wp_kses_post( wp_unslash( $_POST["certificate_template"] ) ),
+		'logo'                             => isset($_POST["certificate_logo"]) ? wp_unslash( $_POST["certificate_logo"] ) : "",
+		'logo_style'                       => isset($_POST['certificate_logo_style']) ? wp_unslash( $_POST['certificate_logo_style'] ) : "",
+		'background'                       => isset($_POST["certificate_background"]) ? wp_unslash( $_POST["certificate_background"] ) : plugins_url( '../assets/default-certificate-background.png', __FILE__ ),
 		'dpi'                              => isset( $_POST["certificate_dpi"] ) ? $_POST["certificate_dpi"] : 100,
 		'expiry_date'                      => (isset($_POST["expiry_date"]) && isset($_POST["enable_expiry"]) == 1) ? $_POST["expiry_date"] : "",
 		'expiry_days'                      => (isset($_POST["expiry_days"]) && isset($_POST["enable_expiry"]) && $_POST["enable_expiry"] == 0) ? intval($_POST["expiry_days"]) : "",
-		'prefix'                           => isset($_POST["prefix"]) ? $_POST["prefix"] : "",
+		'prefix'                           => isset($_POST["prefix"]) ? wp_unslash( $_POST["prefix"] ) : "",
 		'certificate_id'                   => $certificate_id,
 		'enable_expiry'                    => isset($_POST["enable_expiry"]) ? $_POST["enable_expiry"] : "",
 		'never_expiry'                     => (isset($_POST["enable_expiry"]) && $_POST["enable_expiry"] == 2) ? true : false,

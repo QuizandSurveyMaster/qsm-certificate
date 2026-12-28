@@ -121,15 +121,8 @@ function qsm_certificate_new_ui_addon_page() {
 				)
 			);
 			wp_nonce_field( 'certificate', 'certificate_nonce' );
-			echo QSM_Admin_UI::card_close(
-				QSM_Admin_UI::button(
-					__( 'Save Settings', 'qsm-certificate' ),
-					array(
-						'variant' => 'primary',
-						'type'    => 'submit',
-					)
-				)
-			);
+			echo QSM_Admin_UI::card_close();
+			qsm_certificate_new_ui_savebar();
 			// phpcs:enable
 			?>
 		</form>
@@ -476,20 +469,173 @@ function qsm_certificate_new_ui_quiz_tab( $settings ) {
 				)
 			);
 			wp_nonce_field( 'certificate', 'certificate_nonce' );
-			echo QSM_Admin_UI::card_close(
-				QSM_Admin_UI::button(
-					__( 'Save Settings', 'qsm-certificate' ),
-					array(
-						'variant' => 'primary',
-						'type'    => 'submit',
-					)
-				)
-			);
+			echo QSM_Admin_UI::card_close();
+			qsm_certificate_new_ui_savebar();
 			// phpcs:enable
 			?>
 		</form>
 	</div>
 	<?php
+	qsm_certificate_new_ui_confirm_dialogs();
+}
+
+/**
+ * Save bar under the last card. It stays at the bottom of the window while the settings
+ * scroll, like the other add-ons' New UI screens.
+ *
+ * @since 2.6.0
+ * @return void
+ */
+function qsm_certificate_new_ui_savebar() {
+	echo '<div class="qsm-ui-card-foot qsm-certificate-ui-savebar">';
+	echo QSM_Admin_UI::button( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI.
+		__( 'Save Settings', 'qsm-certificate' ),
+		array(
+			'variant' => 'primary',
+			'type'    => 'submit',
+		)
+	);
+	echo '</div>';
+}
+
+/**
+ * Certificate Report toolbar on the New UI: search, status, quiz and submission dates,
+ * laid out like the Quiz Results list. Same GET fields as the current toolbar.
+ *
+ * @since 2.6.0
+ * @param array $enabled_quizzes quiz_id => quiz_name.
+ * @param array $filters         From qsm_certificate_report_filters().
+ * @return void
+ */
+function qsm_certificate_new_ui_report_filters( $enabled_quizzes, $filters ) {
+	$statuses = array(
+		'all'           => __( 'All statuses', 'qsm-certificate' ),
+		'generated'     => __( 'Generated', 'qsm-certificate' ),
+		'not-generated' => __( 'Not generated', 'qsm-certificate' ),
+	);
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- kit markup, escaped by QSM_Admin_UI.
+	?>
+	<div class="qsm-ui-table-toolbar qsm-certificate-report-filters">
+		<form class="qsm-ui-row qsm-cert-filter-form" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" method="get" role="search">
+			<input type="hidden" name="page" value="mlw_quiz_results">
+			<input type="hidden" name="tab" value="certificate-report">
+			<div class="qsm-ui-input-icon qsm-cert-search">
+				<?php echo QSM_Admin_UI::icon( 'search', 'qsm-ui-icon-sm' ); ?>
+				<input type="search" class="qsm-ui-input qsm-ui-input-sm" id="qsm-cert-search" placeholder="<?php esc_attr_e( 'Search certificates…', 'qsm-certificate' ); ?>" aria-label="<?php esc_attr_e( 'Search certificates', 'qsm-certificate' ); ?>">
+			</div>
+			<select class="qsm-ui-select qsm-ui-input-sm" id="qsm-cert-status" name="cert_status" aria-label="<?php esc_attr_e( 'Filter by status', 'qsm-certificate' ); ?>">
+				<?php foreach ( $statuses as $value => $label ) { ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $filters['status'], $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php } ?>
+			</select>
+			<select class="qsm-ui-select qsm-ui-input-sm" id="qsm-cert-quiz" name="cert_quiz" aria-label="<?php esc_attr_e( 'Filter by quiz', 'qsm-certificate' ); ?>">
+				<option value="0"><?php esc_html_e( 'All quizzes', 'qsm-certificate' ); ?></option>
+				<?php foreach ( $enabled_quizzes as $quiz_id => $quiz_name ) { ?>
+					<option value="<?php echo esc_attr( $quiz_id ); ?>" <?php selected( $filters['quiz_id'], $quiz_id ); ?>><?php echo esc_html( $quiz_name ); ?></option>
+				<?php } ?>
+			</select>
+			<span class="qsm-cert-date">
+				<label for="qsm-cert-from"><?php esc_html_e( 'From', 'qsm-certificate' ); ?></label>
+				<input type="date" class="qsm-ui-input qsm-ui-input-sm" id="qsm-cert-from" name="cert_from" value="<?php echo esc_attr( $filters['date_from'] ); ?>" title="<?php esc_attr_e( 'Quiz submission date', 'qsm-certificate' ); ?>">
+			</span>
+			<span class="qsm-cert-date">
+				<label for="qsm-cert-to"><?php esc_html_e( 'To', 'qsm-certificate' ); ?></label>
+				<input type="date" class="qsm-ui-input qsm-ui-input-sm" id="qsm-cert-to" name="cert_to" value="<?php echo esc_attr( $filters['date_to'] ); ?>" title="<?php esc_attr_e( 'Quiz submission date', 'qsm-certificate' ); ?>">
+			</span>
+			<button type="submit" class="qsm-ui-btn qsm-ui-btn-sm"><?php echo QSM_Admin_UI::icon( 'filter', 'qsm-ui-icon-sm' ); ?><?php esc_html_e( 'Apply filters', 'qsm-certificate' ); ?></button>
+			<?php
+			echo QSM_Admin_UI::button(
+				__( 'Reset', 'qsm-certificate' ),
+				array(
+					'variant' => 'quiet',
+					'size'    => 'sm',
+					'href'    => qsm_certificate_report_url(),
+					'class'   => 'qsm-cert-reset',
+				)
+			);
+			?>
+		</form>
+	</div>
+	<?php
+	// phpcs:enable
+}
+
+/**
+ * Certificate Report on the New UI: the generation progress notice and the selection bar
+ * with the bulk actions (same classes the list script drives).
+ *
+ * @since 2.6.0
+ * @return void
+ */
+function qsm_certificate_new_ui_report_queue_and_bar() {
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- kit markup, escaped by QSM_Admin_UI.
+	?>
+	<div id="qsm-cert-queue" class="qsm-ui-notice qsm-cert-queue" role="status" style="display:none;">
+		<?php echo QSM_Admin_UI::icon( 'info' ); ?>
+		<div class="qsm-ui-notice-body">
+			<span class="spinner is-active"></span>
+			<span class="qsm-cert-queue-text"></span>
+		</div>
+		<?php
+		echo QSM_Admin_UI::button( __( 'Stop', 'qsm-certificate' ), array( 'size' => 'sm', 'class' => 'qsm-cert-queue-stop' ) );
+		echo QSM_Admin_UI::button( '', array( 'size' => 'sm', 'class' => 'qsm-cert-queue-retry', 'attrs' => array( 'style' => 'display:none;' ) ) );
+		?>
+	</div>
+	<div class="qsm-ui-board-bar qsm-cert-bulkbar" hidden>
+		<span class="qsm-ui-board-count" data-qsm-cert-count aria-live="polite"></span>
+		<?php
+		echo QSM_Admin_UI::button( __( 'Generate certificates', 'qsm-certificate' ), array( 'class' => 'qsm-cert-bulk-btn', 'attrs' => array( 'data-qsm-cert-bulk' => 'generate' ) ) );
+		echo QSM_Admin_UI::button( __( 'Delete certificates', 'qsm-certificate' ), array( 'icon' => 'trash', 'class' => 'qsm-cert-bulk-btn is-danger', 'attrs' => array( 'data-qsm-cert-bulk' => 'delete' ) ) );
+		echo QSM_Admin_UI::button( __( 'Clear', 'qsm-certificate' ), array( 'variant' => 'quiet', 'class' => 'qsm-ui-board-clear', 'attrs' => array( 'data-qsm-cert-clear' => true ) ) );
+		?>
+	</div>
+	<?php
+	// phpcs:enable
+}
+
+/**
+ * The confirm dialogs the add-on's scripts open instead of the browser's confirm() and
+ * alert() boxes: the kit's small destructive confirm (delete) and a plain one (generate,
+ * messages). Title, text and button label are filled in by qsmCertConfirm().
+ *
+ * @since 2.6.0
+ * @return void
+ */
+function qsm_certificate_new_ui_confirm_dialogs() {
+	static $printed = false;
+	if ( $printed || ! qsm_certificate_is_new_ui() ) {
+		return;
+	}
+	$printed = true;
+	$cancel  = QSM_Admin_UI::button(
+		__( 'Cancel', 'qsm-certificate' ),
+		array(
+			'attrs' => array(
+				'data-qsm-ui-close'         => true,
+				'data-qsm-ui-initial-focus' => true,
+				'data-qsm-cert-cancel'      => true,
+			),
+		)
+	);
+	echo '<div class="qsm-ui qsm-certificate-ui-dialogs">';
+	foreach ( array( 'qsm-cert-confirm-danger' => true, 'qsm-cert-confirm' => false ) as $id => $danger ) {
+		echo QSM_Admin_UI::dialog( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI.
+			array(
+				'id'          => $id,
+				'title'       => $danger ? __( 'Delete?', 'qsm-certificate' ) : __( 'Certificates', 'qsm-certificate' ),
+				'description' => '<span data-qsm-cert-text></span>',
+				'danger'      => $danger,
+				'footer'      => $cancel . QSM_Admin_UI::button(
+					$danger ? __( 'Delete', 'qsm-certificate' ) : __( 'OK', 'qsm-certificate' ),
+					array(
+						'variant' => $danger ? 'danger' : 'primary',
+						'attrs'   => array( 'data-qsm-cert-ok' => true ),
+					)
+				),
+			)
+		);
+	}
+	echo '</div>';
 }
 
 /**
@@ -521,10 +667,15 @@ function qsm_certificate_new_ui_head_styles() {
 		return;
 	}
 	$screen = sanitize_key( wp_unslash( $_GET['page'] ) ) . ':' . sanitize_key( wp_unslash( $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen check.
-	if ( in_array( $screen, array( 'qmn_addons:certificate', 'mlw_quiz_options:certificate', 'qsm_quiz_result_details:certificate-addon' ), true ) ) {
+	if ( in_array( $screen, array( 'qmn_addons:certificate', 'mlw_quiz_options:certificate', 'qsm_quiz_result_details:certificate-addon', 'mlw_quiz_results:certificate-report' ), true ) ) {
 		// After the kit stylesheet, so this add-on's rules win over kit rules of the same weight.
 		QSM_Admin_UI::enqueue();
-		wp_enqueue_style( 'qsm_certificate_admin_style', QSM_CERTIFICATE_CSS_URL . '/qsm-certificate-admin.css', array( 'qsm_admin_ui_css' ), QSM_CERTIFICATE_VERSION );
+		$deps = array( 'qsm_admin_ui_css' );
+		if ( 'mlw_quiz_options:certificate' === $screen && wp_style_is( 'qsm_admin_ui_templates_css', 'registered' ) ) {
+			// Core's template-library popup styles, for the certificate template popups.
+			$deps[] = 'qsm_admin_ui_templates_css';
+		}
+		wp_enqueue_style( 'qsm_certificate_admin_style', QSM_CERTIFICATE_CSS_URL . '/qsm-certificate-admin.css', $deps, QSM_CERTIFICATE_VERSION );
 	}
 }
 add_action( 'admin_enqueue_scripts', 'qsm_certificate_new_ui_head_styles', 20 ); // After Core (10), so the kit and Core styles print first.

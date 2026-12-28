@@ -675,3 +675,102 @@ h2#qsm-certificate-preview-page-templates-title {
 .qsm-ui.qsm-certificate-ui-result #qsm-certificate-not-found,
 .qsm-ui.qsm-certificate-ui-result #qsm-certificate-created,
 .qsm-ui.qsm-certificate-ui-result #qsm-certificate-failed { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* Save bar (New UI): follows the last card and stays at the bottom of the window while the settings scroll. */
+.qsm-ui:is(.qsm-certificate-ui-addon, .qsm-certificate-ui-quiz) form > .qsm-ui-card:nth-last-child(2) { margin-bottom: 0; border-bottom: 0; border-radius: var(--qsm-radius-lg) var(--qsm-radius-lg) 0 0; }
+.qsm-ui .qsm-ui-card-foot.qsm-certificate-ui-savebar { position: sticky; bottom: 0; z-index: 5; border: 1px solid #e6eaf1; border-top-color: var(--qsm-line-soft); border-radius: 0 0 var(--qsm-radius-lg) var(--qsm-radius-lg); background: #fff; box-shadow: 0 -6px 18px rgba(28, 43, 75, .06); }
+/* On the quiz edit screen Core hides overflow on #wpwrap, which stops the save bar sticking.
+   clip trims the same edges without blocking sticky; flow-root keeps the same box. */
+.admin_page_mlw_quiz_options #wpwrap:has(.qsm-certificate-ui-savebar) { display: flow-root; overflow: clip; }
+
+/* ---------- Certificate Report on the New UI (QSM 12): same look as the Quiz Results list. ---------- */
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-filter-form { flex-wrap: wrap; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-search .qsm-ui-input { width: 220px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-filter-form > .qsm-ui-select { width: auto; min-width: 150px; max-width: 240px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-date { display: inline-flex; align-items: center; gap: 6px; color: var(--qsm-muted); font-size: 13px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-date .qsm-ui-input { width: 150px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-notice { margin-bottom: 12px; }
+/* Progress of the one-at-a-time generation. */
+.qsm-ui.qsm-certificate-ui-report #qsm-cert-queue { align-items: center; }
+.qsm-ui.qsm-certificate-ui-report #qsm-cert-queue .qsm-ui-notice-body { display: flex; align-items: center; gap: 8px; }
+.qsm-ui.qsm-certificate-ui-report #qsm-cert-queue .spinner { float: none; margin: 0; }
+.qsm-ui.qsm-certificate-ui-report #qsm-cert-queue .spinner:not(.is-active) { display: none; }
+/* Selection bar (the Results list loads these from the Questions tab stylesheet). */
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-board-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px 8px 14px; border: 1px solid var(--qsm-blue); border-radius: var(--qsm-radius); background: var(--qsm-blue-soft); box-shadow: 0 0 0 3px var(--qsm-blue-ring); color: var(--qsm-ink); font-size: 13px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-board-bar[hidden] { display: none; }
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-board-bar .qsm-ui-board-count { margin-inline-end: 4px; color: var(--qsm-blue-dark); font-weight: 600; }
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-board-bar .qsm-ui-btn { min-height: 32px; padding: 5px 10px; font-size: 13px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-ui-board-bar .qsm-ui-board-clear { margin-inline-start: auto; border-color: transparent; background: none; color: var(--qsm-blue); }
+/* Table: the DataTables table box takes the kit table frame; count and pager sit under it. */
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container .dt-layout-table { margin: 0; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container .dt-layout-table > .dt-layout-cell { overflow-x: auto; border: 1px solid #e4e9f1; border-radius: var(--qsm-radius-md); background: #fff; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container div.dt-container .dt-layout-row { margin: 12px 0 0; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container div.dt-container .dt-layout-row.dt-layout-table { margin: 0; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container div.dt-container .dt-info { color: var(--qsm-muted); font-size: 13px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container div.dt-container .dt-layout-end { display: flex; align-items: center; gap: 10px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-certificate-table-container div.dt-container select.dt-input { min-height: 34px; padding: 0 28px 0 10px; border: 1px solid var(--qsm-line); border-radius: var(--qsm-radius-sm); background-color: #fff; color: var(--qsm-ink-2); font-size: 13px; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table { min-width: 1100px; border: 0; table-layout: auto; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table thead th { padding: 11px 14px; border-bottom: 1px solid #e4e9f1; background: var(--qsm-surface-2); color: #5c6880; font-size: 11px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; white-space: nowrap; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table thead th.dt-orderable-asc:hover,
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table thead th.dt-orderable-desc:hover { outline: 0; color: var(--qsm-ink); }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table td { padding: 11px 14px; border-top: 0; border-bottom: 1px solid var(--qsm-line-soft); color: var(--qsm-ink-2); font-size: 13px; vertical-align: middle; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table tbody tr { background: #fff; box-shadow: none; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table tbody tr:hover { background: #fbfcff; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table tbody tr:last-child td,
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table tbody tr:last-child th { border-bottom: 0; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-check-column { width: 36px; padding: 11px 6px 11px 14px; border-bottom: 1px solid var(--qsm-line-soft); vertical-align: middle; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table td a:not(.qsm-ui-btn) { color: var(--qsm-blue); font-weight: 600; text-decoration: none; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table td .qsm-ui-btn { border: 1px solid var(--qsm-line); background: #fff; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table td .qsm-ui-btn.qsm-cert-view { color: var(--qsm-blue); }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table td .qsm-ui-btn.is-danger { border-color: #f3c3c0; color: var(--qsm-red, #b42318); }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-cert-main { color: var(--qsm-ink); }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-cert-sub { margin-top: 2px; color: var(--qsm-muted); font-size: 12px; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-cert-none { color: #98a2b3; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-cert-expired { color: var(--qsm-red, #b42318); }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table .qsm-cert-status .qsm-ui-badge { white-space: nowrap; }
+.qsm-ui.qsm-certificate-ui-report #qsm-certificate-report-table tr.processing { opacity: .5; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-actions { display: inline-flex; gap: 6px; }
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-actions .qsm-ui-btn.is-danger { color: var(--qsm-red, #b42318); }
+
+
+/* ---------- Certificate template popups on the New UI: Core's template-library look (qsm-admin-ui-templates.css). ---------- */
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; padding: 22px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-card { border: 1px solid var(--qsm-line); border-radius: var(--qsm-radius-lg); background: #fff; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-thumb { display: block; height: auto; margin: 0; padding: 14px; border-radius: var(--qsm-radius-lg) var(--qsm-radius-lg) 0 0; background: #f4f6fa; cursor: default; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-thumb-img { position: static; display: block; width: 100%; height: 180px; aspect-ratio: auto; object-fit: contain; transform: none; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-certificate-ui-tmpl-name { margin: 0; padding: 12px 16px 0; color: var(--qsm-ink); font-size: 14px; font-weight: 600; line-height: 1.4; text-align: start; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-card-foot { display: flex !important; position: static; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-popup__content { padding: 0; overflow: auto; background: #f7f9fc; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-mine { padding: 22px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-mine .qsm-ui-table { border: 1px solid #e4e9f1; border-radius: var(--qsm-radius-md); background: #fff; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-mine .qsm-ui-small { margin: 0 0 12px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-table-icons { display: inline-flex; gap: 6px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-table-icons button { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--qsm-line); border-radius: var(--qsm-radius-sm); background: #fff; cursor: pointer; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-table-icons button.qsm-delete-template { border-color: #f3c3c0; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-table-icons img { width: 16px; height: 16px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-popup__header .qsm-certificate-page-template-header-right { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 12px; }
+/* Preview and Save Template popups: the kit popup frame. */
+.qsm-popup.qsm-certificate-ui-preview-popup:not(#qsm-ui-none) .qsm-popup__overlay { z-index: 100001; }
+.qsm-popup.qsm-certificate-ui-preview-popup:not(#qsm-ui-none) .qsm-popup__container { width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; }
+.qsm-popup.qsm-certificate-ui-preview-popup:not(#qsm-ui-none) .qsm-preview-template-image-wrapper img { display: block; width: 100%; height: auto; border-radius: var(--qsm-radius-md); }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-popup__container { width: min(540px, calc(100vw - 32px)); }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-popup__header { display: flex; align-items: center; justify-content: space-between; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-popup__title { color: var(--qsm-ink); font-size: 19px; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form,
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form tbody,
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form tr:not([style*="none"]),
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form th,
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form td { display: block; width: auto; margin: 0; padding: 0; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form tr + tr { margin-top: 18px; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form .qsm-ui-choices { display: grid; gap: 8px; }
+.qsm-popup.qsm-certificate-ui-tmpl-popup:not(#qsm-ui-none) .qsm-ui-tmpl-mine .qsm-ui-small { padding: 0; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form th { margin-bottom: 8px; color: var(--qsm-ink); font-size: 14px; font-weight: 600; }
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form .qsm-ui-input,
+.qsm-popup.qsm-certificate-ui-save-popup:not(#qsm-ui-none) .qsm-certificate-ui-save-form .qsm-ui-select { width: 100%; }
+/* Editor Preview popup: wide enough for a landscape certificate. */
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-popup__container { width: min(1240px, calc(100vw - 32px)); max-width: none; }
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-popup__header { display: flex; align-items: center; justify-content: space-between; }
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-popup__title { margin: 0; color: var(--qsm-ink); font-size: 19px; font-weight: 700; letter-spacing: -.3px; }
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) #qsm-certificate-show-changes { overflow: auto; }
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-certificate-preview-page-template-header-right { display: flex; margin-inline-start: auto; }
+.qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-title-overlay { display: none; }

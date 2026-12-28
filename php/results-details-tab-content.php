@@ -227,11 +227,32 @@ function qsm_addon_certificate_details_tabs_content() {
         /* translators: %d: number of failed certificates */
         'gen_retry_all'           => esc_html__( 'Retry all failed (%d)', 'qsm-certificate' ),
         'gen_leave'               => esc_html__( 'Certificates are still being generated. Leave anyway?', 'qsm-certificate' ),
+        // New UI only: kit markup and the confirm dialogs.
+        'kit'                     => qsm_certificate_report_is_kit() ? 1 : 0,
+        /* translators: %d: number of selected rows */
+        'selected'                => esc_html__( '%d selected', 'qsm-certificate' ),
+        'delete_one_title'        => esc_html__( 'Delete this certificate?', 'qsm-certificate' ),
+        'delete_one_text'         => esc_html__( 'The PDF is deleted. You can generate it again from this list.', 'qsm-certificate' ),
+        'delete_one_button'       => esc_html__( 'Delete certificate', 'qsm-certificate' ),
+        'delete_bulk_title'       => esc_html__( 'Delete the selected certificates?', 'qsm-certificate' ),
+        'delete_bulk_button'      => esc_html__( 'Delete certificates', 'qsm-certificate' ),
+        'gen_title'               => esc_html__( 'Generate certificates?', 'qsm-certificate' ),
+        'gen_button'              => esc_html__( 'Generate', 'qsm-certificate' ),
+        'notice_title'            => esc_html__( 'Certificates', 'qsm-certificate' ),
+        'ok'                      => esc_html__( 'OK', 'qsm-certificate' ),
     ) );
 
     $enabled_quizzes = qsm_certificate_get_enabled_quizzes();
     $filters         = qsm_certificate_report_filters( $enabled_quizzes );
 
+    if ( qsm_certificate_report_is_kit() ) {
+        echo '<div class="qsm-ui qsm-ui-text qsm-certificate-ui-report">';
+        qsm_certificate_new_ui_report_filters( $enabled_quizzes, $filters );
+        qsm_certificate_report_render_list( $enabled_quizzes, $filters );
+        echo '</div>';
+        qsm_certificate_new_ui_confirm_dialogs();
+        return;
+    }
     qsm_certificate_report_render_filters( $enabled_quizzes, $filters );
     qsm_certificate_report_render_list( $enabled_quizzes, $filters );
 }

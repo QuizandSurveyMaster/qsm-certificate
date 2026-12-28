@@ -1,3 +1,40 @@
+/**
+ * Confirm / message box. On QSM 12 (New UI) it opens the add-on's kit dialog
+ * (#qsm-cert-confirm-danger for deletes, #qsm-cert-confirm otherwise); on an older
+ * QSM it falls back to the browser's confirm() / alert(). Returns a promise that
+ * resolves on OK and rejects on Cancel.
+ *
+ * opts: { title, text, ok, danger, alert }
+ */
+function qsmCertConfirm(opts) {
+    var $ = jQuery;
+    var dfd = $.Deferred();
+    var $d = $(opts.danger ? '#qsm-cert-confirm-danger' : '#qsm-cert-confirm');
+    if (!$d.length || !window.QSMAdminUI || typeof $d[0].showModal !== 'function') {
+        if (opts.alert) {
+            window.alert(opts.text);
+            return dfd.resolve().promise();
+        }
+        return (window.confirm(opts.text) ? dfd.resolve() : dfd.reject()).promise();
+    }
+    var ok = false;
+    var id = $d.attr('id');
+    if (opts.title) { $d.find('#' + id + '-title').text(opts.title); }
+    $d.find('[data-qsm-cert-text]').text(opts.text || '');
+    $d.find('[data-qsm-cert-cancel]').prop('hidden', !!opts.alert);
+    $d.find('[data-qsm-cert-ok]').text(opts.ok || (typeof qsm_certificate_obj !== 'undefined' ? qsm_certificate_obj.ok : 'OK'))
+        .off('click.qsmCert').on('click.qsmCert', function () {
+            ok = true;
+            window.QSMAdminUI.closeDialog($d[0]);
+        });
+    $d.off('close.qsmCert').one('close.qsmCert', function () {
+        if (ok || opts.alert) { dfd.resolve(); } else { dfd.reject(); }
+    });
+    window.QSMAdminUI.openDialog($d[0]);
+    if (opts.alert) { $d.find('[data-qsm-cert-ok]').trigger('focus'); }
+    return dfd.promise();
+}
+
 jQuery(document).ready(function($) {
     // For preview button
     if (!$('#wp-certificate_template-media-buttons .qsm-preview-btn').length) {
@@ -346,12 +383,12 @@ jQuery(document).ready(function() {
                             $tbody.append($row);
                         }
                     } else {
-                        alert(response.data);
+                        qsmCertConfirm({ alert: true, text: response.data });
                     }
                 },
                 error: function(xhr, status, error) {
                     $btn.prop('disabled', false);
-                    alert(error);
+                    qsmCertConfirm({ alert: true, text: error });
                 }
             });
         });
@@ -385,8 +422,8 @@ jQuery(document).ready(function() {
         const $btn = jQuery(this);
         if ($btn.prop('disabled')) return;
         const id = parseInt($btn.data('template-id'), 10);
-        if (!id) return alert('Invalid template ID.');
-        if (!confirm(qsm_certificate_pro_obj.tmpl_confirm_msg)) return;
+        if (!id) return qsmCertConfirm({ alert: true, text: 'Invalid template ID.' });
+        qsmCertConfirm({ danger: true, text: qsm_certificate_pro_obj.tmpl_confirm_msg }).done(function () {
 
         $btn.prop('disabled', true);
         jQuery.post(ajaxurl, { action: 'qsm_addon_certificate_delete_template', template_id: id })
@@ -394,11 +431,12 @@ jQuery(document).ready(function() {
                 if (res && res.success) {
                     $btn.closest('tr').fadeOut(200, function(){ jQuery(this).remove(); });
                 } else {
-                    alert((res && res.data) ? res.data : qsm_certificate_pro_obj.failed_msg);
+                    qsmCertConfirm({ alert: true, text: (res && res.data) ? res.data : qsm_certificate_pro_obj.failed_msg });
                     $btn.prop('disabled', false);
                 }
             })
-            .fail(function () { alert(qsm_certificate_pro_obj.server_error_msg); $btn.prop('disabled', false); });
+            .fail(function () { qsmCertConfirm({ alert: true, text: qsm_certificate_pro_obj.server_error_msg }); $btn.prop('disabled', false); });
+        });
     });
     jQuery('.qsm-certificate-validate-parent').on( 'click', '.qsm-certificate-validate-license-button', function ( event ) {
         event.preventDefault();
@@ -478,11 +516,42 @@ jQuery(function ($) {
     }
     var obj = qsm_certificate_obj;
     var dt = null;
-    var $pager = $('<div class="qsm-cert-pager tablenav-pages"></div>');
+    var kit = !!(obj.kit && parseInt(obj.kit, 10));
+    var $pager = $(kit ? '<div class="qsm-ui-pages qsm-cert-pager"></div>' : '<div class="qsm-cert-pager tablenav-pages"></div>');
+    // Kit icon (SVG sprite printed by QSM's admin UI kit).
+    function kitIcon(name) {
+        return '<svg class="qsm-ui-icon" aria-hidden="true" focusable="false"><use href="#qsm-ui-i-' + name + '"></use></svg>';
+    }
+    // New UI pager, same as the Quiz Results list: ‹ 1 … 4 5 6 … 9 ›.
+    function drawKitPager() {
+        var info = dt.page.info();
+        var pages = Math.max(info.pages, 1);
+        var current = info.page + 1;
+        function btn(label, target, opts) {
+            opts = opts || {};
+            var $b = $('<button type="button"></button>').text(label).prop('disabled', !!opts.disabled)
+                .on('click', function () { dt.page(target).draw('page'); });
+            if (opts.aria) { $b.attr('aria-label', opts.aria); }
+            if (opts.current) { $b.attr('aria-current', 'page'); }
+            return $b;
+        }
+        var nums = [1, pages];
+        for (var n = Math.max(1, current - 2); n <= Math.min(pages, current + 2); n++) { nums.push(n); }
+        nums = nums.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+        $pager.empty().append(btn('‹', 'previous', { disabled: current === 1, aria: 'previous' }));
+        var prev = 0;
+        nums.forEach(function (num) {
+            if (num - prev > 1) { $pager.append('<span class="qsm-ui-pages-gap" aria-hidden="true">…</span>'); }
+            prev = num;
+            $pager.append(btn(String(num), num - 1, { current: num === current }));
+        });
+        $pager.append(btn('›', 'next', { disabled: current === pages, aria: 'next' }));
+    }
     var $bottomBulk = $('#qsm-cert-bottom-bulk');
 
     // WP-style pager: « ‹ [page] of N › », redrawn on every table draw.
     function drawPager() {
+        if (kit) { drawKitPager(); return; }
         var info = dt.page.info();
         var pages = Math.max(info.pages, 1);
         var current = info.page + 1;
@@ -521,7 +590,13 @@ jQuery(function ($) {
                 zeroRecords: obj.no_matches
             },
             // Top: item count + per-page; bottom: bulk actions + count + pager.
-            layout: {
+            // New UI: count + per-page under the table, pager on the right (as the Quiz Results list).
+            layout: kit ? {
+                topStart: null,
+                topEnd: null,
+                bottomStart: 'info',
+                bottomEnd: ['pageLength', $pager[0]]
+            } : {
                 topStart: 'info',
                 topEnd: 'pageLength',
                 bottomStart: $bottomBulk.length ? $bottomBulk[0] : null,
@@ -562,6 +637,10 @@ jQuery(function ($) {
         $('#qsm-cert-search-btn').on('click', runSearch);
         $('#qsm-cert-search').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } })
             .on('search', runSearch); // the native clear (x) button
+        if (kit) {
+            // No Search button on the New UI: the list filters as you type.
+            $('#qsm-cert-search').on('input', runSearch);
+        }
     }
 
     var queue = [];
@@ -595,6 +674,10 @@ jQuery(function ($) {
         var kind = status === obj.gen_generated ? 'generated'
             : status === obj.not_generated ? 'missing'
             : status.indexOf(obj.gen_failed) === 0 ? 'failed' : 'neutral';
+        if (kit) {
+            var badge = { generated: 'is-success', missing: 'is-warning', failed: 'is-danger', neutral: 'is-info' }[kind];
+            return $('<span class="qsm-ui-badge"></span>').addClass(badge).text(status);
+        }
         return $('<span class="qsm-cert-pill"></span>').addClass('qsm-cert-pill-' + kind).text(status);
     }
     function twoLine(main, sub) {
@@ -609,6 +692,13 @@ jQuery(function ($) {
     }
     function actionIcons(url, file) {
         var $wrap = $('<div class="qsm-cert-actions"></div>');
+        if (kit) {
+            $('<a target="_blank" class="qsm-ui-btn qsm-ui-btn-sm qsm-ui-btn-icon qsm-cert-view"></a>').attr({ href: url, title: obj.gen_view, 'aria-label': obj.view_label })
+                .html(kitIcon('eye')).appendTo($wrap);
+            $('<button type="button" class="qsm-ui-btn qsm-ui-btn-sm qsm-ui-btn-icon qsm-cert-delete is-danger"></button>').attr({ 'data-filename': file, title: obj.delete_title, 'aria-label': obj.delete_label })
+                .html(kitIcon('trash')).appendTo($wrap);
+            return $wrap;
+        }
         $('<a target="_blank" class="qsm-cert-icon-btn qsm-cert-view"></a>').attr({ href: url, title: obj.gen_view, 'aria-label': obj.view_label })
             .append($('<img class="qsm-common-svg-image-class" alt="">').attr('src', obj.view_icon)).appendTo($wrap);
         $('<button type="button" class="qsm-cert-icon-btn qsm-cert-delete"></button>').attr({ 'data-filename': file, title: obj.delete_title, 'aria-label': obj.delete_label })
@@ -616,7 +706,7 @@ jQuery(function ($) {
         return $wrap;
     }
     function generateButton(id, label) {
-        return $('<button type="button" class="button qsm-cert-generate"></button>')
+        return $(kit ? '<button type="button" class="qsm-ui-btn qsm-ui-btn-sm qsm-cert-generate"></button>' : '<button type="button" class="button qsm-cert-generate"></button>')
             .attr('data-result-id', id).text(label || obj.generate);
     }
     function markGenerated(id, data) {
@@ -641,7 +731,15 @@ jQuery(function ($) {
         refresh($row);
     }
     function showProgress(text) {
-        $box.show().find('.qsm-cert-queue-text').text(text);
+        (kit ? $box.css('display', 'flex') : $box.show()).find('.qsm-cert-queue-text').text(text);
+    }
+    // Box colour: info while running, success / warning when done (WP notice or kit notice classes).
+    function boxState(state) {
+        if (kit) {
+            $box.removeClass('is-success is-warning').addClass(state === 'info' ? '' : 'is-' + state);
+        } else {
+            $box.removeClass('notice-info notice-success notice-warning').addClass('notice-' + state);
+        }
     }
     function updateRetryButton() {
         var $retry = $box.find('.qsm-cert-queue-retry');
@@ -659,11 +757,11 @@ jQuery(function ($) {
         $box.find('.spinner').removeClass('is-active');
         $box.find('.qsm-cert-queue-stop').hide();
         updateRetryButton();
-        $box.removeClass('notice-info').addClass(failed ? 'notice-warning' : 'notice-success');
+        boxState(failed ? 'warning' : 'success');
         showProgress((stopRequested ? obj.gen_stopped + ' ' : '') + fmt(obj.gen_done, ok, failed));
         queue.forEach(function (id) { setRow(id, obj.gen_stopped); restoreButton(id); });
         queue = [];
-        $('.qsm-cert-bulk-apply').prop('disabled', false);
+        $('.qsm-cert-bulk-apply, .qsm-cert-bulk-btn[data-qsm-cert-bulk="generate"]').prop('disabled', false);
     }
     function next() {
         if (stopRequested || !queue.length) {
@@ -708,10 +806,10 @@ jQuery(function ($) {
             running = true;
             stopRequested = false;
             total = ids.length; done = 0; ok = 0; failed = 0;
-            $box.removeClass('notice-success notice-warning').addClass('notice-info');
+            boxState('info');
             $box.find('.spinner').addClass('is-active');
             $box.find('.qsm-cert-queue-stop').show();
-            $('.qsm-cert-bulk-apply').prop('disabled', true);
+            $('.qsm-cert-bulk-apply, .qsm-cert-bulk-btn[data-qsm-cert-bulk="generate"]').prop('disabled', true);
             next();
         } else {
             total += ids.length;
@@ -737,16 +835,15 @@ jQuery(function ($) {
     $table.on('click', '.qsm-cert-delete', function (e) {
         e.preventDefault();
         var $row = $(this).closest('tr');
-        if (!confirm(obj.delete_confirm)) {
-            return;
-        }
+        var fileName = $(this).data('filename');
+        qsmCertConfirm({ danger: true, title: obj.delete_one_title, text: kit ? obj.delete_one_text : obj.delete_confirm, ok: obj.delete_one_button }).done(function () {
         $row.addClass('processing');
         $.ajax({
             url: ajaxurl,
             type: 'POST',
             data: {
                 action: 'delete_certificate',
-                file_name: $(this).data('filename'),
+                file_name: fileName,
                 security: $('#bulk_delete_certificates_nonce').val()
             },
             dataType: 'json',
@@ -754,11 +851,13 @@ jQuery(function ($) {
             success: function (response) {
                 if (response.success) {
                     markNotGenerated($row);
+                    updateBulkBar();
                 } else {
-                    alert(response.data);
+                    qsmCertConfirm({ alert: true, title: obj.notice_title, text: response.data });
                 }
             },
-            error: function () { alert(obj.delete_error); }
+            error: function () { qsmCertConfirm({ alert: true, title: obj.notice_title, text: obj.delete_error }); }
+        });
         });
     });
 
@@ -766,6 +865,23 @@ jQuery(function ($) {
     // Select all = the rows on the current page only.
     $('#qsm-cert-select-all').on('change', function () {
         visibleRows().find('.qsm-cert-cb').prop('checked', this.checked);
+        updateBulkBar();
+    });
+    // New UI selection bar (as on the Quiz Results list): shown while rows are ticked.
+    var $bar = $('.qsm-cert-bulkbar');
+    function updateBulkBar() {
+        if (!$bar.length) { return; }
+        var n = checkedRows().length;
+        $bar.prop('hidden', n === 0).find('[data-qsm-cert-count]').text(fmt(obj.selected, n));
+    }
+    $table.on('change', '.qsm-cert-cb', updateBulkBar);
+    $bar.on('click', '[data-qsm-cert-clear]', function () {
+        rows().find('.qsm-cert-cb').prop('checked', false);
+        $('#qsm-cert-select-all').prop('checked', false);
+        updateBulkBar();
+    });
+    $bar.on('click', '[data-qsm-cert-bulk]', function () {
+        runBulk($(this).attr('data-qsm-cert-bulk'), $(this));
     });
     // Changing page, page size, sort or search clears ticks that are no longer on screen.
     if (dt) {
@@ -773,40 +889,42 @@ jQuery(function ($) {
             var visible = dt.rows({ page: 'current', search: 'applied' }).nodes().toArray();
             $(dt.rows().nodes()).not(visible).find('.qsm-cert-cb').prop('checked', false);
             $('#qsm-cert-select-all').prop('checked', false);
+            updateBulkBar();
         });
     }
 
     // Bulk actions.
     // Top and bottom bulk bars: each Apply reads its own select.
     $(document).on('click', '.qsm-cert-bulk-apply', function () {
-        var action = $(this).siblings('.qsm-cert-bulk-select').val();
+        runBulk($(this).siblings('.qsm-cert-bulk-select').val(), $(this));
+    });
+    function runBulk(action, $btn) {
         var $checked = checkedRows();
+        var note = function (text) { return qsmCertConfirm({ alert: true, title: obj.notice_title, text: text }); };
 
         if ('generate' === action) {
             var ids = $checked.filter('[data-status="not-generated"][data-result-id]').map(function () {
                 return String($(this).attr('data-result-id'));
             }).get();
             if (!ids.length) {
-                alert(obj.gen_none_selected);
+                note(obj.gen_none_selected);
                 return;
             }
-            if (!confirm(fmt(obj.gen_confirm, ids.length))) {
-                return;
-            }
-            $('#qsm-cert-select-all').prop('checked', false);
-            enqueue(ids);
+            qsmCertConfirm({ title: obj.gen_title, text: fmt(obj.gen_confirm, ids.length), ok: obj.gen_button }).done(function () {
+                $('#qsm-cert-select-all').prop('checked', false);
+                enqueue(ids);
+                updateBulkBar();
+            });
         } else if ('delete' === action) {
             var files = $checked.filter('[data-filename]').map(function () {
                 return $(this).attr('data-filename');
             }).get();
             if (!files.length) {
-                alert(obj.no_certificate_selected);
+                note(obj.no_certificate_selected);
                 return;
             }
-            if (!confirm(fmt(obj.bulk_delete_confirm_count, files.length))) {
-                return;
-            }
-            var $btn = $(this).prop('disabled', true);
+            qsmCertConfirm({ danger: true, title: obj.delete_bulk_title, text: fmt(obj.bulk_delete_confirm_count, files.length), ok: obj.delete_bulk_button }).done(function () {
+            $btn.prop('disabled', true);
             $.ajax({
                 url: ajaxurl,
                 type: 'POST',
@@ -818,17 +936,19 @@ jQuery(function ($) {
                 dataType: 'json',
                 complete: function () { $btn.prop('disabled', false); },
                 success: function (response) {
-                    alert(response.data);
                     if (response.success) {
                         location.reload();
+                    } else {
+                        note(response.data);
                     }
                 },
-                error: function () { alert(obj.bulk_delete_error); }
+                error: function () { note(obj.bulk_delete_error); }
+            });
             });
         } else {
-            alert(obj.no_action_selected);
+            note(obj.no_action_selected);
         }
-    });
+    }
 
     // Re-queue every failed certificate (same one-at-a-time queue).
     $box.on('click', '.qsm-cert-queue-retry', function () {

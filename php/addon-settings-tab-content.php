@@ -31,6 +31,10 @@ function qsm_addon_certificate_addon_settings_tabs_content() {
 	global $mlwQuizMasterNext;
 	wp_enqueue_script( 'qsm_certificate_admin_script', QSM_CERTIFICATE_JS_URL . '/qsm-certificate-admin.js', array( 'jquery' ), QSM_CERTIFICATE_VERSION, true );
 	wp_enqueue_style( 'qsm_certificate_admin_style', QSM_CERTIFICATE_CSS_URL . '/qsm-certificate-admin.css', array(), QSM_CERTIFICATE_VERSION );
+	if ( qsm_certificate_is_new_ui() ) {
+		qsm_certificate_new_ui_addon_page();
+		return;
+	}
 	?>
 	<nav class="nav-tab-wrapper">
 		<a class="nav-tab <?php echo ('certificate' === $_GET['tab']) ? esc_attr( 'nav-tab-active' ) : ''; ?>" href="

@@ -21,6 +21,8 @@ function qsm_addon_certificate_register_quiz_settings_tabs() {
  * @return void
  */
 function qsm_addon_certificate_quiz_settings_tabs_content() {
+	// Tells qsm_certificate_template_content() to print the template popups in the footer.
+	$GLOBALS['qsm_certificate_quiz_tab_shown'] = true;
 	// Enqueue your scripts and styles
 	wp_enqueue_script( 'qsm_certificate_admin_script', QSM_CERTIFICATE_JS_URL . '/qsm-certificate-admin.js', array( 'jquery' ), QSM_CERTIFICATE_VERSION, true );
 	wp_enqueue_style( 'qsm_certificate_admin_style', QSM_CERTIFICATE_CSS_URL . '/qsm-certificate-admin.css', array(), QSM_CERTIFICATE_VERSION );
@@ -121,6 +123,10 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 	);
 	$certificate_settings = wp_parse_args( $certificate_settings, $certificate_defaults );
 	update_option( 'certificate_settings', $certificate_settings ,true );
+	if ( qsm_certificate_is_new_ui() ) {
+		qsm_certificate_new_ui_quiz_tab( $certificate_settings );
+		return;
+	}
 	?>
 	<h2><?php esc_html_e('Certificate', 'qsm-certificate'); ?></h2>
 	<p><b><?php esc_html_e('After enabling and configuring. your certificate, you will have to add it to an email on the Emails tab or a results page on the Results Page tab using the %CERTIFICATE_LINK% variable.', 'qsm-certificate'); ?></b></p>
@@ -300,6 +306,8 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 		<button class="button-primary"><?php esc_html_e('Save Settings', 'qsm-certificate'); ?></button>
 	</form>
 <?php
+}
+
 /**
  * Displays certificate template popups for different template types.
  *
@@ -526,6 +534,4 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
         </div>
     </div>
 	<?php
-	}
 }
-?>

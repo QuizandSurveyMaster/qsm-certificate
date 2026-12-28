@@ -38,8 +38,18 @@ function qsm_addon_certificate_results_details_tabs_content() {
         )
     );
 
+    $new_ui = qsm_certificate_is_new_ui();
+    if ( $new_ui ) {
+        echo '<div class="qsm-ui qsm-ui-text qsm-certificate-ui-result">';
+    }
+
     // Same check the Certificate Report "Not generated" view uses.
     if ( ! $quiz_row || ! qsm_certificate_is_enabled( $quiz_row ) ) {
+        if ( $new_ui ) {
+            $settings_url = admin_url( 'admin.php?page=mlw_quiz_options&quiz_id=' . $results_data->quiz_id . '&tab=certificate' );
+            echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-message-update', 'info', esc_html__( 'Enable setting to generate certificate', 'qsm-certificate' ), '<a href="' . esc_url( $settings_url ) . '" target="_blank">' . esc_html__( 'Enable Settings', 'qsm-certificate' ) . '</a>' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
+            return;
+        }
         ?>
         <div id="qsm-certificate-message-update" class="qsm-certificate-message">
             <p><?php esc_html_e( 'Enable setting to generate certificate', 'qsm-certificate' ); ?> 
@@ -65,6 +75,9 @@ function qsm_addon_certificate_results_details_tabs_content() {
     if ( $certificate_exists ) {
         $existing_filename = basename( $existing_files[0] );
         $certificate_url = esc_url( $upload['baseurl'] . '/qsm-certificates/' . $existing_filename );
+        if ( $new_ui ) {
+            echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-already-generated', 'success', '<strong>' . esc_html__( 'Certificate Already Generated!', 'qsm-certificate' ) . '</strong>', '<a target="_blank" href="' . esc_url( $certificate_url ) . '">' . esc_html__( 'View Your Certificate', 'qsm-certificate' ) . '</a>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
+        } else {
         ?>
         <div id="qsm-certificate-already-generated" class="qsm-certificate-message">
             <p>
@@ -75,6 +88,9 @@ function qsm_addon_certificate_results_details_tabs_content() {
             </p>
         </div>
         <?php
+        }
+    } elseif ( ! $form_submitted && $new_ui ) {
+        echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-not-found', 'info', esc_html__( 'No certificate found. Click the button below to generate one.', 'qsm-certificate' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
     } elseif ( ! $form_submitted ) {
         ?>
         <div id="qsm-certificate-not-found" class="qsm-certificate-message">
@@ -99,6 +115,9 @@ function qsm_addon_certificate_results_details_tabs_content() {
 
         if ( ! empty( $certificate_file ) && false !== $certificate_file ) {
             $certificate_url = esc_url( $upload['baseurl'] . '/qsm-certificates/' . $certificate_file );
+            if ( $new_ui ) {
+                echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-created', 'success', '<strong>' . esc_html__( 'Success!', 'qsm-certificate' ) . '</strong> ' . esc_html__( 'Your certificate has been created.', 'qsm-certificate' ), '<a target="_blank" href="' . esc_url( $certificate_url ) . '">' . esc_html__( 'Download Certificate', 'qsm-certificate' ) . '</a>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
+            } else {
             ?>
             <div id="qsm-certificate-created" class="qsm-certificate-message">
                 <p>
@@ -110,8 +129,11 @@ function qsm_addon_certificate_results_details_tabs_content() {
                 </p>
             </div>
             <?php
+            }
             $show_form   = true;
             $button_text = __( 'Regenerate Certificate', 'qsm-certificate' );
+        } elseif ( $new_ui ) {
+            echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-failed', 'danger', esc_html__( 'Failed to generate certificate. Please try again.', 'qsm-certificate' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
         } else {
             ?>
             <div id="qsm-certificate-failed" class="qsm-certificate-message">
@@ -121,13 +143,25 @@ function qsm_addon_certificate_results_details_tabs_content() {
         }
     }
 
-    if ( $show_form ) {
+    if ( $show_form && $new_ui ) {
+        ?>
+        <form class="qsm-certificate-ui-generate" action="" method="post">
+            <?php
+            wp_nonce_field( 'certificate', 'certificate_nonce' );
+            echo QSM_Admin_UI::button( $button_text, array( 'variant' => 'primary', 'type' => 'submit' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI.
+            ?>
+        </form>
+        <?php
+    } elseif ( $show_form ) {
         ?>
         <form style="padding: 50px 0;" action="" method="post">
             <?php wp_nonce_field( 'certificate', 'certificate_nonce' ); ?>
             <button class="button-primary"><?php echo esc_html( $button_text ); ?></button>
         </form>
         <?php
+    }
+    if ( $new_ui ) {
+        echo '</div>';
     }
 }
 

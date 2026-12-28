@@ -631,3 +631,47 @@ h2#qsm-certificate-preview-page-templates-title {
     .qsm-cert-filter-form { flex: 0 1 auto; }
 }
 .qsm-cert-date, .qsm-cert-filter-actions { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------- New UI (QSM 12.0.0+) ---------- */
+.qsm-ui.qsm-certificate-ui-addon .qsm-certificate-ui-subtabs { margin-bottom: 16px; }
+.qsm-ui.qsm-certificate-ui-license-notice { margin-bottom: 16px; }
+/* The current license box styles (padding, borders) would draw a box inside the card. */
+.qsm-ui.qsm-certificate-ui-license .qsm-license-form-parent,
+.qsm-ui.qsm-certificate-ui-license .qsm-license-content,
+.qsm-ui.qsm-certificate-ui-license .qsm-certificate-validate-parent { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.qsm-ui.qsm-certificate-ui-license .qsm-ui-notice { margin-bottom: 12px; }
+.qsm-ui.qsm-certificate-ui-license #qsm-certificate-license-entry .qsm-ui-row { display: flex; align-items: center; gap: 8px; }
+.qsm-ui.qsm-certificate-ui-license .qsm-validate-msg:empty { display: none; }
+.qsm-ui.qsm-certificate-ui-license #qsm-certificate-license-message { margin-top: 8px; }
+
+/* The id rules above (radius 5px, #ccc border, 3px padding) outweigh the kit classes. */
+.qsm-ui.qsm-certificate-ui-addon #certificate_id_err_msg_wrong_txt,
+.qsm-ui.qsm-certificate-ui-addon #certificate_id_err_msg_blank_txt { padding: 0 12px; border-color: var(--qsm-input); border-radius: var(--qsm-radius); }
+.qsm-ui.qsm-certificate-ui-quiz #certificate_dpi { padding: 0 36px 0 12px; border-color: var(--qsm-input); border-radius: var(--qsm-radius); }
+.qsm-ui.qsm-certificate-ui-quiz #certificate_logo,
+.qsm-ui.qsm-certificate-ui-quiz #qsm_certificate_background { padding: 10px 12px; border-color: var(--qsm-input); border-radius: var(--qsm-radius); }
+.qsm-ui.qsm-certificate-ui-quiz #certificate_logo_style { padding: 10px 12px; border-color: #0f172a; border-radius: var(--qsm-radius); }
+
+.qsm-ui.qsm-certificate-ui-quiz > .qsm-ui-notice { margin-bottom: 16px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-ui-card + .qsm-ui-card { margin-top: 16px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-ui-textarea.qsm-certificate-ui-short { min-height: 64px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-background { display: flex; align-items: flex-start; gap: 16px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-background .qsm-ui-textarea { flex: 1 1 auto; }
+.qsm-ui.qsm-certificate-ui-quiz #qsm-certificate-image { flex: none; width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--qsm-line); border-radius: var(--qsm-radius); background: var(--qsm-surface-2); }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-vars { margin-top: 14px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-vars .qsm-ui-field-label { display: block; margin-bottom: 6px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-var-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.qsm-ui.qsm-certificate-ui-quiz .qsm-certificate-ui-var-list code { margin: 0; padding: 2px 8px; border: 1px solid var(--qsm-line); border-radius: var(--qsm-radius); background: var(--qsm-surface-2); color: var(--qsm-ink-2); font-size: 12px; }
+/* Preview, Import Template and Save Template are added to the editor by js/qsm-certificate-admin.js. */
+.qsm-ui.qsm-certificate-ui-quiz #wp-certificate_template-wrap > .qsm-certificate-template-btn,
+.qsm-ui.qsm-certificate-ui-quiz #wp-certificate_template-wrap > .qsm-certificate-save-template-button { margin: 10px 8px 10px 0; }
+.qsm-ui.qsm-certificate-ui-quiz #wp-certificate_template-wrap > .qsm-certificate-template-btn { margin-left: 10px; }
+
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-result-msg + .qsm-certificate-ui-result-msg { margin-top: 12px; }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-generate { margin-top: 16px; }
+/* The message boxes keep their ids; the id rules above would draw a second box around the kit notice. */
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-already-generated,
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-message-update,
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-not-found,
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-created,
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-failed { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }

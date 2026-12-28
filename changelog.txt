@@ -1,3 +1,7 @@
+<h3>(Unreleased)</h3>
+<ul>
+  <li>Enhancement: Certificate add-on page, quiz Certificate tab and result Certificate Addon tab use the new QSM admin interface on QSM 12.0.0 and later</li>
+</ul>
 <h3>2.5.0 (October 13, 2026)</h3>
 <ul>
   <li>Feature: Added status, quiz, date range filters, and search to the Certificate Report</li>

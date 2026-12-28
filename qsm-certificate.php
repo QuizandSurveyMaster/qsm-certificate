@@ -68,6 +68,8 @@ class QSM_Certificate {
 		include 'php/results-details-tab-content.php';
 		include 'php/quiz-settings-tab-content.php';
 		include 'php/variables.php';
+		include 'php/license-form.php';
+		include 'php/new-ui.php';
 	}
 
 	/**
@@ -631,4 +633,63 @@ function qsm_certificate_validate_license() {
 		));
 		wp_die();
 	}
+}
+
+/**
+ * Whether QSM Core has the New UI admin kit (QSM 12.0.0+). The add-on then prints its
+ * New UI screens; on an older Core it keeps its current screens.
+ *
+ * @since 2.6.0
+ * @return bool
+ */
+function qsm_certificate_is_new_ui() {
+	return defined( 'QSM_ADMIN_UI_VERSION' ) && class_exists( 'QSM_Admin_UI' );
+}
+
+/**
+ * On a QSM Core without the New UI, adds this add-on to the shared list of add-ons that
+ * need QSM 12.0.0 for the new interface. Every updated add-on adds itself to the same
+ * list, and only the first one hooks the notice, so the site shows one notice naming all.
+ *
+ * @since 2.6.0
+ * @return void
+ */
+function qsm_certificate_queue_new_ui_core_notice() {
+	if ( defined( 'QSM_ADMIN_UI_VERSION' ) || ! class_exists( 'MLWQuizMasterNext' ) || ! is_admin() ) {
+		return;
+	}
+	$GLOBALS['qsm_addons_new_ui_need_core'][] = 'QSM - Certificate';
+	if ( empty( $GLOBALS['qsm_addons_new_ui_need_core_hooked'] ) ) {
+		$GLOBALS['qsm_addons_new_ui_need_core_hooked'] = true;
+		add_action( 'admin_notices', 'qsm_certificate_print_new_ui_core_notice' );
+	}
+}
+add_action( 'plugins_loaded', 'qsm_certificate_queue_new_ui_core_notice', 20 );
+
+/**
+ * Prints the shared "QSM 12.0.0 required for the new interface" notice on QSM screens
+ * and the Plugins screen.
+ *
+ * @since 2.6.0
+ * @return void
+ */
+function qsm_certificate_print_new_ui_core_notice() {
+	if ( ! current_user_can( 'update_plugins' ) || empty( $GLOBALS['qsm_addons_new_ui_need_core'] ) ) {
+		return;
+	}
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	$id     = $screen ? (string) $screen->id : '';
+	if ( 'plugins' !== $id && false === strpos( $id, 'qsm' ) && false === strpos( $id, 'quiz' ) && false === strpos( $id, 'qmn' ) ) {
+		return;
+	}
+	$names = array_unique( array_map( 'strval', (array) $GLOBALS['qsm_addons_new_ui_need_core'] ) );
+	echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'QSM Core Update Required', 'qsm-certificate' ) . '</strong></p><p>'
+		. esc_html(
+			sprintf(
+				/* translators: %s: comma-separated add-on names. */
+				__( 'These add-ons include the new QSM admin interface, which needs Quiz And Survey Master 12.0.0 or later: %s. Until you update Quiz And Survey Master, they keep their current screens.', 'qsm-certificate' ),
+				implode( ', ', $names )
+			)
+		)
+		. '</p></div>';
 }

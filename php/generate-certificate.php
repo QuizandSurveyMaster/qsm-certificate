@@ -660,7 +660,8 @@ function qsm_certificate_template_content() {
     );
     wp_localize_script('qsm_certificate_admin_script', 'qsmCertificateObject', $js_data);
 
-    if ( function_exists('qsm_certificate_popups_for_templates') ) {
+    // Only after the quiz Certificate tab has been printed on this request.
+    if ( ! empty( $GLOBALS['qsm_certificate_quiz_tab_shown'] ) ) {
         qsm_certificate_popups_for_templates( $certificate_template_from_script, 'certificate' );
     }
 }

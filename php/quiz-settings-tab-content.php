@@ -21,6 +21,8 @@ function qsm_addon_certificate_register_quiz_settings_tabs() {
  * @return void
  */
 function qsm_addon_certificate_quiz_settings_tabs_content() {
+	// Tells qsm_certificate_template_content() to print the template popups in the footer.
+	$GLOBALS['qsm_certificate_quiz_tab_shown'] = true;
 	// Enqueue your scripts and styles
 	wp_enqueue_script( 'qsm_certificate_admin_script', QSM_CERTIFICATE_JS_URL . '/qsm-certificate-admin.js', array( 'jquery' ), QSM_CERTIFICATE_VERSION, true );
 	wp_enqueue_style( 'qsm_certificate_admin_style', QSM_CERTIFICATE_CSS_URL . '/qsm-certificate-admin.css', array(), QSM_CERTIFICATE_VERSION );
@@ -121,6 +123,10 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 	);
 	$certificate_settings = wp_parse_args( $certificate_settings, $certificate_defaults );
 	update_option( 'certificate_settings', $certificate_settings ,true );
+	if ( qsm_certificate_is_new_ui() ) {
+		qsm_certificate_new_ui_quiz_tab( $certificate_settings );
+		return;
+	}
 	?>
 	<h2><?php esc_html_e('Certificate', 'qsm-certificate'); ?></h2>
 	<p><b><?php esc_html_e('After enabling and configuring. your certificate, you will have to add it to an email on the Emails tab or a results page on the Results Page tab using the %CERTIFICATE_LINK% variable.', 'qsm-certificate'); ?></b></p>
@@ -300,6 +306,8 @@ function qsm_addon_certificate_quiz_settings_tabs_content() {
 		<button class="button-primary"><?php esc_html_e('Save Settings', 'qsm-certificate'); ?></button>
 	</form>
 <?php
+}
+
 /**
  * Displays certificate template popups for different template types.
  *
@@ -341,22 +349,27 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
         )
     );
 
+    // New UI (QSM 12): the same kit look as Core's Email / Result Page template popups. Same ids,
+    // classes and data the scripts read either way.
+    $kit = function_exists( 'qsm_certificate_is_new_ui' ) && qsm_certificate_is_new_ui();
     ?>
-    <div class="qsm-popup qsm-popup-slide" id="qsm-<?php echo esc_attr( $type ); ?>-page-templates" aria-hidden="false" style="display:none;">
+    <div class="qsm-popup qsm-popup-slide<?php echo $kit ? ' qsm-ui-popup qsm-ui-tmpl-popup qsm-certificate-ui-tmpl-popup' : ''; ?>" id="qsm-<?php echo esc_attr( $type ); ?>-page-templates" aria-hidden="false" style="display:none;">
         <div class="qsm-popup__overlay" tabindex="-1" data-micromodal-close>
-            <div class="qsm-popup__container" role="dialog" aria-modal="true" aria-labelledby="qsm-<?php echo esc_attr( $type ); ?>-page-templates-title">
+            <div class="qsm-popup__container<?php echo $kit ? ' qsm-ui' : ''; ?>" role="dialog" aria-modal="true" aria-labelledby="qsm-<?php echo esc_attr( $type ); ?>-page-templates-title">
                 <header class="qsm-popup__header">
                     <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header-left">
+                        <?php if ( ! $kit ) { ?>
                         <img class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header-image"
                              src="<?php echo esc_url( QSM_CERTIFICATE_URL . 'assets/icon-200x200.png' ); ?>"
                              alt="<?php echo esc_attr__( 'Certificate Icon', 'qsm-certificate' ); ?>" />
+                        <?php } ?>
                         <h2 class="qsm-popup__title" id="qsm-<?php echo esc_attr( $type ); ?>-page-templates-title">
                             <?php esc_html_e( 'Certificate Templates', 'qsm-certificate' ); ?>
                         </h2>
                     </div>
                     <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header-right">
                         <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header">
-                            <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header-tabs">
+                            <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-header-tabs<?php echo $kit ? ' qsm-ui-tmpl-tabs' : ''; ?>">
                                 <a class="qsm-<?php echo esc_attr( $type ); ?>-page-tmpl-header-links active" data-tab="page" href="javascript:void(0)"><?php esc_html_e( 'Certificate Templates', 'qsm-certificate' ); ?></a>
                                 <a class="qsm-<?php echo esc_attr( $type ); ?>-page-tmpl-header-links" data-tab="my" href="javascript:void(0)"><?php esc_html_e( 'My Templates', 'qsm-certificate' ); ?></a>
                             </div>
@@ -366,7 +379,7 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
                 </header>
                 <main class="qsm-popup__content" id="qsm-<?php echo esc_attr( $type ); ?>-page-templates-content"
                       data-type="<?php echo esc_attr( $type ); ?>" data-<?php echo esc_attr( $type ); ?>-page="">
-                    <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-container qsm-<?php echo esc_attr( $type ); ?>-page-template-common">
+                    <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-container qsm-<?php echo esc_attr( $type ); ?>-page-template-common<?php echo $kit ? ' qsm-ui-tmpl-grid' : ''; ?>">
                         <?php foreach ( $certificate_template_from_script as $key => $single_template ) : ?>
                             <?php if ( $type === $single_template['template_type'] ) : ?>
                                 <?php
@@ -375,6 +388,18 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
                                     $image_url = QSM_CERTIFICATE_URL . 'assets/' . $single_template['template_preview'];
                                 }
                                 ?>
+                                <?php if ( $kit ) { ?>
+                                <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card qsm-ui-tmpl-card">
+                                    <div data-url="<?php echo esc_url( $image_url ); ?>" class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card-content qsm-ui-tmpl-thumb">
+                                        <img class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card-image qsm-ui-tmpl-thumb-img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $single_template['template_name'] ); ?>">
+                                    </div>
+                                    <p class="qsm-<?php echo esc_attr( $type ); ?>-page-template-template-name qsm-certificate-ui-tmpl-name"><?php echo esc_html( $single_template['template_name'] ); ?></p>
+                                    <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card-buttons qsm-ui-tmpl-card-foot">
+                                        <button type="button" class="qsm-<?php echo esc_attr( $type ); ?>-page-template-preview-button qsm-ui-btn qsm-ui-btn-sm" data-indexid="<?php echo esc_attr( $key ); ?>"><?php echo QSM_Admin_UI::icon( 'eye', 'qsm-ui-icon-sm' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI. ?><?php esc_html_e( 'Preview', 'qsm-certificate' ); ?></button>
+                                        <button type="button" class="qsm-<?php echo esc_attr( $type ); ?>-page-template-use-button qsm-ui-btn qsm-ui-btn-sm qsm-ui-btn-primary" data-structure="default" data-indexid="<?php echo esc_attr( $key ); ?>"><?php echo QSM_Admin_UI::icon( 'download', 'qsm-ui-icon-sm' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI. ?><?php esc_html_e( 'Use Template', 'qsm-certificate' ); ?></button>
+                                    </div>
+                                </div>
+                                <?php continue; } ?>
                                 <div class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card">
                                     <div data-url="<?php echo esc_url( $image_url ); ?>" class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card-content">
                                         <img class="qsm-<?php echo esc_attr( $type ); ?>-page-template-card-image"
@@ -402,11 +427,11 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
-                    <div class="qsm-<?php echo esc_attr( $type ); ?>-my-template-container qsm-<?php echo esc_attr( $type ); ?>-page-template-common">
-                        <p class="description">
+                    <div class="qsm-<?php echo esc_attr( $type ); ?>-my-template-container qsm-<?php echo esc_attr( $type ); ?>-page-template-common<?php echo $kit ? ' qsm-ui-tmpl-mine' : ''; ?>">
+                        <p class="description<?php echo $kit ? ' qsm-ui-small' : ''; ?>">
                             <?php echo esc_html__( 'Important: To render this exact certificate template using certificate variables, replace the placeholder "X" with this template’s ID (see the Template ID column in the table below).', 'qsm-certificate' ); ?>
                         </p>
-                        <table class="qsm-my-templates-table wp-list-table widefat fixed striped">
+                        <table class="qsm-my-templates-table <?php echo $kit ? 'qsm-ui-table' : 'wp-list-table widefat fixed striped'; ?>">
                             <tbody class="qsm-my-templates-table-body">
                             <?php 
                             $template_names = $certificate_templates;
@@ -449,9 +474,9 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
         </div>
     </div>
 
-    <div class="qsm-popup qsm-popup-slide" id="qsm-preview-<?php echo esc_attr( $type ); ?>-page-templates" style="display:none;">
+    <div class="qsm-popup qsm-popup-slide<?php echo $kit ? ' qsm-ui-popup is-lg qsm-certificate-ui-preview-popup' : ''; ?>" id="qsm-preview-<?php echo esc_attr( $type ); ?>-page-templates" style="display:none;">
         <div class="qsm-popup__overlay" tabindex="-1" data-micromodal-close>
-            <div class="qsm-popup__container" role="dialog" aria-modal="true" aria-labelledby="qsm-preview-<?php echo esc_attr( $type ); ?>-page-templates-title">
+            <div class="qsm-popup__container<?php echo $kit ? ' qsm-ui' : ''; ?>" role="dialog" aria-modal="true" aria-labelledby="qsm-preview-<?php echo esc_attr( $type ); ?>-page-templates-title">
                 <header class="qsm-popup__header">
                     <h2 class="qsm-popup__title" id="qsm-preview-<?php echo esc_attr( $type ); ?>-page-templates-title">
                         <?php esc_html_e( 'Template Preview', 'qsm-certificate' ); ?>
@@ -466,9 +491,9 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
             </div>
         </div>
     </div>
-	<div class="qsm-popup qsm-popup-slide qsm-standard-popup " id="qsm-template-name-update-popup" aria-hidden="false"  style="display:none">
+	<div class="qsm-popup qsm-popup-slide qsm-standard-popup<?php echo $kit ? ' qsm-ui-popup qsm-certificate-ui-save-popup' : ''; ?>" id="qsm-template-name-update-popup" aria-hidden="false"  style="display:none">
         <div class="qsm-popup__overlay" tabindex="-1" data-micromodal-close>
-            <div class="qsm-popup__container" role="dialog" aria-modal="true">
+            <div class="qsm-popup__container<?php echo $kit ? ' qsm-ui' : ''; ?>" role="dialog" aria-modal="true">
                 <header class="qsm-popup__header qsm-template-name-update-popup-header">
                     <div class="qsm-popup__title qsm-template-name-update-popup-title" id="modal-2-title">
 						<?php esc_html_e( 'Save Certificate Template', 'qsm-certificate' ); ?>
@@ -477,16 +502,23 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
                 </header>
                 <main class="qsm-popup__content" id="modal-2-content">
 					<form action='' method='post' id="qsm-template-name-update-form">
-						<table class="form-table">
+						<table class="form-table<?php echo $kit ? ' qsm-certificate-ui-save-form' : ''; ?>">
 							<tr>
 								<th>
 									<label><?php esc_html_e('Choose Action', 'qsm-certificate'); ?></label>
 								</th>
 								<td>
+									<?php if ( $kit ) { ?>
+									<div class="qsm-ui-choices">
+										<label class="qsm-ui-check" for="qsm-template-action-new"><input type="radio" name="qsm-template-action" id="qsm-template-action-new" value="new" checked><span><?php esc_html_e( 'Create New Template', 'qsm-certificate' ); ?></span></label>
+										<label class="qsm-ui-check" for="qsm-template-action-update"><input type="radio" name="qsm-template-action" id="qsm-template-action-update" value="update"><span><?php esc_html_e( 'Update Existing Template', 'qsm-certificate' ); ?></span></label>
+									</div>
+									<?php } else { ?>
 									<input type="radio" name="qsm-template-action" id="qsm-template-action-new" value="new" checked>
 									<label for="qsm-template-action-new"><?php esc_html_e('Create New Template', 'qsm-certificate'); ?></label>
 									<input type="radio" name="qsm-template-action" id="qsm-template-action-update" value="update">
 									<label for="qsm-template-action-update"><?php esc_html_e('Update Existing Template', 'qsm-certificate'); ?></label>
+									<?php } ?>
 								</td>
 							</tr>
 							<tr id="qsm-template-name-row">
@@ -494,7 +526,7 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
 									<label for="qsm-certificate-template-name"><?php esc_html_e('Enter Template Name', 'qsm-certificate'); ?></label>
 								</th>
 								<td>
-									<input type="text" class="small-text" name="qsm-certificate-template-name" id="qsm-certificate-template-name" />
+									<input type="text" class="<?php echo $kit ? 'qsm-ui-input' : 'small-text'; ?>" name="qsm-certificate-template-name" id="qsm-certificate-template-name" />
 								</td>
 							</tr>
 							<tr id="qsm-template-select-row" style="display:none;">
@@ -502,7 +534,7 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
 									<label for="qsm-certificate-template-select"><?php esc_html_e('Select Template to Update', 'qsm-certificate'); ?></label>
 								</th>
 								<td>
-									<select name="qsm-certificate-template-select" id="qsm-certificate-template-select">
+									<select name="qsm-certificate-template-select" id="qsm-certificate-template-select"<?php echo $kit ? ' class="qsm-ui-select"' : ''; ?>>
 										<option value=""><?php esc_html_e('Select Template', 'qsm-certificate'); ?></option>
 										<?php
 										// Populate dropdown with all template names for this quiz
@@ -520,12 +552,13 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
 					</form>
                 </main>
                 <footer class="qsm-popup__footer">
-                    <button type="submit" class="qsm-popup__btn button button-primary qsm-template-name-update-popup-btn" id="qsm-template-name-update-popup-btn"><?php esc_html_e( 'Update Template Name', 'qsm-certificate' ); ?></button>
+                    <?php if ( $kit ) { ?>
+                    <button type="button" class="qsm-ui-btn qsm-ui-foot-left" data-micromodal-close><?php esc_html_e( 'Cancel', 'qsm-certificate' ); ?></button>
+                    <?php } ?>
+                    <button type="submit" class="qsm-popup__btn <?php echo $kit ? 'qsm-ui-btn qsm-ui-btn-primary' : 'button button-primary'; ?> qsm-template-name-update-popup-btn" id="qsm-template-name-update-popup-btn"><?php esc_html_e( 'Update Template Name', 'qsm-certificate' ); ?></button>
                 </footer>
             </div>
         </div>
     </div>
 	<?php
-	}
 }
-?>

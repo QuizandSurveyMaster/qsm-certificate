@@ -540,10 +540,20 @@ function qsm_certificate_format_datetime( $timestamp, $local = false ) {
 }
 
 /**
- * Two-line cell: a main value and a muted second line.
+ * Whether the report prints the New UI (QSM 12 admin kit) markup.
+ *
+ * @since 2.6.0
+ * @return bool
+ */
+function qsm_certificate_report_is_kit() {
+	return function_exists( 'qsm_certificate_is_new_ui' ) && qsm_certificate_is_new_ui();
+}
+
+/**
+ * Main line with a smaller line under it.
  *
  * @param string $main      Main text.
- * @param string $secondary Second line text.
+ * @param string $secondary Second line.
  * @return string HTML.
  */
 function qsm_certificate_two_line( $main, $secondary ) {
@@ -632,6 +642,11 @@ function qsm_certificate_report_render_filters( $enabled_quizzes, $filters ) {
  * @return string HTML.
  */
 function qsm_certificate_status_pill( $generated ) {
+	if ( qsm_certificate_report_is_kit() ) {
+		return $generated
+			? QSM_Admin_UI::badge( __( 'Generated', 'qsm-certificate' ), 'success' )
+			: QSM_Admin_UI::badge( __( 'Not generated', 'qsm-certificate' ), 'warning' );
+	}
 	return $generated
 		? '<span class="qsm-cert-pill qsm-cert-pill-generated">' . esc_html__( 'Generated', 'qsm-certificate' ) . '</span>'
 		: '<span class="qsm-cert-pill qsm-cert-pill-missing">' . esc_html__( 'Not generated', 'qsm-certificate' ) . '</span>';
@@ -644,9 +659,16 @@ function qsm_certificate_status_pill( $generated ) {
  * @return string HTML.
  */
 function qsm_certificate_report_action_html( $row ) {
+	$kit = qsm_certificate_report_is_kit();
 	if ( '' !== $row->cert_file ) {
 		$upload   = wp_upload_dir();
 		$file_url = trailingslashit( $upload['baseurl'] ) . 'qsm-certificates/' . $row->cert_file;
+		if ( $kit ) {
+			return '<div class="qsm-cert-actions">'
+				. QSM_Admin_UI::button( __( 'View certificate', 'qsm-certificate' ), array( 'icon' => 'eye', 'icon_only' => true, 'size' => 'sm', 'href' => $file_url, 'class' => 'qsm-cert-view', 'attrs' => array( 'target' => '_blank', 'title' => __( 'View', 'qsm-certificate' ) ) ) )
+				. QSM_Admin_UI::button( __( 'Delete certificate', 'qsm-certificate' ), array( 'icon' => 'trash', 'icon_only' => true, 'size' => 'sm', 'class' => 'qsm-cert-delete is-danger', 'attrs' => array( 'data-filename' => $row->cert_file, 'title' => __( 'Delete', 'qsm-certificate' ) ) ) )
+				. '</div>';
+		}
 		return '<div class="qsm-cert-actions">
 			<a href="' . esc_url( $file_url ) . '" target="_blank" class="qsm-cert-icon-btn qsm-cert-view" title="' . esc_attr__( 'View', 'qsm-certificate' ) . '" aria-label="' . esc_attr__( 'View certificate', 'qsm-certificate' ) . '">
 				<img class="qsm-common-svg-image-class" src="' . esc_url( QSM_CERTIFICATE_URL . 'assets/eye-line-blue.png' ) . '" alt="">
@@ -656,7 +678,10 @@ function qsm_certificate_report_action_html( $row ) {
 			</button>
 		</div>';
 	}
-	return '<button type="button" class="button qsm-cert-generate" data-result-id="' . esc_attr( $row->result_id ) . '">' . esc_html__( 'Generate', 'qsm-certificate' ) . '</button>';
+	if ( $kit ) {
+		return QSM_Admin_UI::button( __( 'Generate', 'qsm-certificate' ), array( 'size' => 'sm', 'class' => 'qsm-cert-generate', 'attrs' => array( 'data-result-id' => $row->result_id ) ) );
+	}
+	return '<button type="button" class="button qsm-cert-generate" data-result-id=""' . esc_attr( $row->result_id ) . '">' . esc_html__( 'Generate', 'qsm-certificate' ) . '</button>';
 }
 
 /**
@@ -666,8 +691,9 @@ function qsm_certificate_report_action_html( $row ) {
  * @param array $filters         From qsm_certificate_report_filters().
  */
 function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
+	$kit = qsm_certificate_report_is_kit();
 	if ( empty( $enabled_quizzes ) && 'not-generated' === $filters['status'] ) {
-		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'No quiz has certificates enabled.', 'qsm-certificate' ) . '</p></div>';
+		echo $kit ? QSM_Admin_UI::notice( esc_html__( 'No quiz has certificates enabled.', 'qsm-certificate' ) ) : '<div class="notice notice-info inline"><p>' . esc_html__( 'No quiz has certificates enabled.', 'qsm-certificate' ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI / above.
 		return;
 	}
 
@@ -677,19 +703,21 @@ function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
 	wp_nonce_field( 'bulk_delete_certificates_action', 'bulk_delete_certificates_nonce' );
 
 	if ( empty( $report['rows'] ) ) {
-		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'No results match these filters.', 'qsm-certificate' ) . '</p></div>';
+		echo $kit ? QSM_Admin_UI::notice( esc_html__( 'No results match these filters.', 'qsm-certificate' ) ) : '<div class="notice notice-info inline"><p>' . esc_html__( 'No results match these filters.', 'qsm-certificate' ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by QSM_Admin_UI / above.
 		return;
 	}
 
 	if ( $report['truncated'] ) {
 		/* translators: %d: number of rows shown */
-		echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( __( 'Showing the newest %d rows. Narrow the filters to see the rest.', 'qsm-certificate' ), QSM_CERTIFICATE_REPORT_ROW_LIMIT ) ) . '</p></div>';
+		$truncated = esc_html( sprintf( __( 'Showing the newest %d rows. Narrow the filters to see the rest.', 'qsm-certificate' ), QSM_CERTIFICATE_REPORT_ROW_LIMIT ) );
+		echo $kit ? QSM_Admin_UI::notice( $truncated, array( 'type' => 'warning' ) ) : '<div class="notice notice-warning inline"><p>' . $truncated . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 
 	$upload   = wp_upload_dir();
 	$cert_dir = trailingslashit( $upload['basedir'] ) . 'qsm-certificates/';
 	$today    = new DateTime( 'today' );
 	$dash     = '<span class="qsm-cert-none">&mdash;</span>';
+	$check    = $kit ? '<label class="qsm-ui-check">%s</label>' : '%s';
 
 	$generated_ids = array();
 	foreach ( $report['rows'] as $row ) {
@@ -698,6 +726,9 @@ function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
 		}
 	}
 	$certificate_ids = $generated_ids ? qsm_certificate_get_certificate_ids( $generated_ids ) : array();
+	if ( $kit ) {
+		qsm_certificate_new_ui_report_queue_and_bar();
+	} else {
 	?>
 	<div id="qsm-cert-queue" class="notice notice-info inline" style="display:none;">
 		<p>
@@ -708,10 +739,12 @@ function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
 		</p>
 	</div>
 	<?php
+	}
 	echo '<div class="qsm-certificate-table-container">';
-	echo '<table id="qsm-certificate-report-table" class="wp-list-table widefat fixed striped">';
+	echo '<table id="qsm-certificate-report-table" class="' . ( $kit ? 'qsm-ui-table qsm-cert-table' : 'wp-list-table widefat fixed striped' ) . '">';
 	echo '<thead><tr>
-		<th class="qsm-manage-column qsm-check-column"><label for="qsm-cert-select-all" class="screen-reader-text">' . esc_html__( 'Select all', 'qsm-certificate' ) . '</label><input type="checkbox" id="qsm-cert-select-all"></th>
+		<th class="qsm-manage-column qsm-check-column' . ( $kit ? ' qsm-ui-col-check' : '' ) . '"><label for="qsm-cert-select-all" class="screen-reader-text">' . esc_html__( 'Select all', 'qsm-certificate' ) . '</label>' . sprintf( $check, '<input type="checkbox" id="qsm-cert-select-all">' ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
+	echo '
 		<th class="qsm-manage-column">' . esc_html__( 'Result ID', 'qsm-certificate' ) . '</th>
 		<th class="qsm-manage-column">' . esc_html__( 'Quiz', 'qsm-certificate' ) . '</th>
 		<th class="qsm-manage-column">' . esc_html__( 'User', 'qsm-certificate' ) . '</th>
@@ -735,7 +768,7 @@ function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
 			$attrs .= ' data-filename="' . esc_attr( $row->cert_file ) . '"';
 		}
 		echo '<tr' . $attrs . ( $generated ? ' class="qsm-cert-done"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
-		echo '<th scope="row" class="qsm-check-column"><input type="checkbox" class="qsm-cert-cb" aria-label="' . esc_attr__( 'Select row', 'qsm-certificate' ) . '"></th>';
+		echo '<th scope="row" class="qsm-check-column' . ( $kit ? ' qsm-ui-col-check' : '' ) . '">' . sprintf( $check, '<input type="checkbox" class="qsm-cert-cb" aria-label="' . esc_attr__( 'Select row', 'qsm-certificate' ) . '">' ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 
 		if ( $row->result_id ) {
 			$details_url = add_query_arg(
@@ -793,6 +826,10 @@ function qsm_certificate_report_render_list( $enabled_quizzes, $filters ) {
 
 	echo '</tbody></table></div>';
 
+	if ( $kit ) {
+		// New UI: the selection bar above the table holds the bulk actions.
+		return;
+	}
 	// Moved by the list script into the table footer, next to the pagination.
 	echo '<div id="qsm-cert-bottom-bulk" class="qsm-cert-bottom-bulk">';
 	qsm_certificate_report_bulk_actions( '-bottom' );

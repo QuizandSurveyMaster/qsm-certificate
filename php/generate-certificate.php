@@ -660,7 +660,8 @@ function qsm_certificate_template_content() {
     );
     wp_localize_script('qsm_certificate_admin_script', 'qsmCertificateObject', $js_data);
 
-    if ( function_exists('qsm_certificate_popups_for_templates') ) {
+    // Only after the quiz Certificate tab has been printed on this request.
+    if ( ! empty( $GLOBALS['qsm_certificate_quiz_tab_shown'] ) ) {
         qsm_certificate_popups_for_templates( $certificate_template_from_script, 'certificate' );
     }
 }
@@ -669,12 +670,16 @@ function qsm_certificate_template_content() {
  * Generates preview popup for certificates.
  */
 function qsm_preview_popup_function() {
-    $html  = '<div class="qsm-popup qsm-popup-slide" id="qsm-certificate-show-popup" aria-hidden="false">';
+    // New UI (QSM 12): the kit popup frame, without the old logo. Same ids for the preview script.
+    $kit   = function_exists( 'qsm_certificate_is_new_ui' ) && qsm_certificate_is_new_ui();
+    $html  = '<div class="qsm-popup qsm-popup-slide' . ( $kit ? ' qsm-ui-popup is-lg qsm-certificate-ui-preview-popup qsm-certificate-ui-show-popup' : '' ) . '" id="qsm-certificate-show-popup" aria-hidden="false">';
     $html .= '<div class="qsm-popup__overlay" tabindex="-1" data-micromodal-close>';
-    $html .= '<div class="qsm-popup__container qsm-certificate-popup" role="dialog" aria-modal="true" aria-labelledby="modal-3-title">';
+    $html .= '<div class="qsm-popup__container qsm-certificate-popup' . ( $kit ? ' qsm-ui' : '' ) . '" role="dialog" aria-modal="true" aria-labelledby="qsm-certificate-preview-page-templates-title">';
     $html .= '<header class="qsm-popup__header">';
     $html .= '<div class="qsm-certificate-preview-page-template-header-left">';
-    $html .= '<img class="qsm-certificate-preview-page-template-header-image" src="' . esc_url(QSM_CERTIFICATE_URL . 'assets/icon-200x200.png') . '" alt="icon-200x200.png"/>';
+    if ( ! $kit ) {
+        $html .= '<img class="qsm-certificate-preview-page-template-header-image" src="' . esc_url(QSM_CERTIFICATE_URL . 'assets/icon-200x200.png') . '" alt="icon-200x200.png"/>';
+    }
     $html .= '<h2 class="qsm-popup__title" id="qsm-certificate-preview-page-templates-title">';
     $html .= esc_html__('Certificate Preview', 'qsm-certificate');
     $html .= '</h2>';

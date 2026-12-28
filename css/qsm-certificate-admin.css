@@ -774,3 +774,15 @@ h2#qsm-certificate-preview-page-templates-title {
 .qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) #qsm-certificate-show-changes { overflow: auto; }
 .qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-certificate-preview-page-template-header-right { display: flex; margin-inline-start: auto; }
 .qsm-popup.qsm-certificate-ui-show-popup:not(#qsm-ui-none) .qsm-title-overlay { display: none; }
+/* Toolbar buttons as tall as the 40px filter fields. */
+.qsm-ui.qsm-certificate-ui-report .qsm-cert-filter-form > .qsm-ui-btn { min-height: 40px; }
+/* Result details tab card. */
+.qsm-ui.qsm-certificate-ui-result .qsm-ui-notice { margin-bottom: 16px; }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-result-value { display: flex; align-items: center; min-height: 34px; color: var(--qsm-ink-2); }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-result-empty { margin: 0; padding: 0; }
+.qsm-ui.qsm-certificate-ui-result #qsm-certificate-result-card .qsm-ui-setting-row { padding-top: 12px; padding-bottom: 12px; }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-generate { display: flex; flex: 1; align-items: center; gap: 12px; margin: 0; }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-generate .qsm-ui-foot-left { margin-inline-end: auto; }
+.qsm-ui.qsm-certificate-ui-result .qsm-certificate-ui-generate .qsm-ui-btn { margin-inline-start: auto; }
+.qsm-ui.qsm-certificate-ui-result .qsm-cert-none { color: #98a2b3; }
+

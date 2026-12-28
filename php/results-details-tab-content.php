@@ -71,6 +71,12 @@ function qsm_addon_certificate_results_details_tabs_content() {
     $certificate_exists = ! empty( $existing_files );
     
     $form_submitted = isset( $_POST['certificate_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['certificate_nonce'] ) ), 'certificate' );
+
+    if ( $new_ui ) {
+        qsm_certificate_new_ui_result_tab( $quiz_results, $existing_files, $form_submitted );
+        echo '</div>';
+        return;
+    }
     
     if ( $certificate_exists ) {
         $existing_filename = basename( $existing_files[0] );

@@ -615,6 +615,7 @@ function qsm_certificate_new_ui_confirm_dialogs() {
 				'data-qsm-ui-initial-focus' => true,
 				'data-qsm-cert-cancel'      => true,
 			),
+			'class' => 'qsm-ui-foot-left',
 		)
 	);
 	echo '<div class="qsm-ui qsm-certificate-ui-dialogs">';
@@ -636,6 +637,80 @@ function qsm_certificate_new_ui_confirm_dialogs() {
 		);
 	}
 	echo '</div>';
+}
+
+/**
+ * Result details "Certificate Addon" tab on the New UI: a card with the certificate's status,
+ * dates and ID, a View button and Generate / Regenerate in the card footer. Same POST field,
+ * nonce and generator as the current tab.
+ *
+ * @since 2.6.0
+ * @param array $quiz_results   From qsm_certificate_build_quiz_results().
+ * @param array $existing_files PDFs already generated for this result.
+ * @param bool  $form_submitted Whether Generate / Regenerate was just submitted (nonce checked).
+ * @return void
+ */
+function qsm_certificate_new_ui_result_tab( $quiz_results, $existing_files, $form_submitted ) {
+	$upload = wp_upload_dir();
+	$file   = '';
+	if ( $form_submitted ) {
+		foreach ( (array) $existing_files as $old_file ) {
+			if ( is_file( $old_file ) ) {
+				wp_delete_file( $old_file );
+			}
+		}
+		$generated = qsm_addon_certificate_generate_certificate( $quiz_results, 0, true );
+		if ( ! empty( $generated ) ) {
+			$file = $generated;
+			echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-created', 'success', '<strong>' . esc_html__( 'Success!', 'qsm-certificate' ) . '</strong> ' . esc_html__( 'Your certificate has been created.', 'qsm-certificate' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
+		} else {
+			echo qsm_certificate_new_ui_result_notice( 'qsm-certificate-failed', 'danger', esc_html__( 'Failed to generate certificate. Please try again.', 'qsm-certificate' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above and by QSM_Admin_UI.
+		}
+	} elseif ( ! empty( $existing_files ) ) {
+		$file = basename( $existing_files[0] );
+	}
+
+	$exists = '' !== $file && is_file( trailingslashit( $upload['basedir'] ) . 'qsm-certificates/' . $file );
+	$url    = $exists ? $upload['baseurl'] . '/qsm-certificates/' . $file : '';
+	$dash   = '<span class="qsm-cert-none">&mdash;</span>';
+
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- kit markup, escaped by QSM_Admin_UI / below.
+	echo QSM_Admin_UI::card_open(
+		array(
+			'title'       => __( 'Certificate', 'qsm-certificate' ),
+			'description' => __( 'The certificate PDF for this result.', 'qsm-certificate' ),
+			'id'          => 'qsm-certificate-result-card',
+			'actions'     => $exists ? QSM_Admin_UI::badge( __( 'Generated', 'qsm-certificate' ), 'success' ) : QSM_Admin_UI::badge( __( 'Not generated', 'qsm-certificate' ), 'warning' ),
+		)
+	);
+	if ( $exists ) {
+		$mtime  = filemtime( trailingslashit( $upload['basedir'] ) . 'qsm-certificates/' . $file );
+		$gen    = qsm_certificate_format_datetime( $mtime );
+		$expiry = qsm_certificate_file_expiry( $file );
+		$ids    = qsm_certificate_get_certificate_ids( array( (int) $quiz_results['result_id'] ) );
+		$rows   = array(
+			__( 'Generated', 'qsm-certificate' )      => esc_html( $gen['date'] . ' ' . $gen['time'] ),
+			__( 'Expiry date', 'qsm-certificate' )    => $expiry ? esc_html( date_i18n( 'M j, Y', $expiry->getTimestamp() ) ) : esc_html__( 'Never expires', 'qsm-certificate' ),
+			__( 'Certificate ID', 'qsm-certificate' ) => isset( $ids[ (int) $quiz_results['result_id'] ] ) ? esc_html( $ids[ (int) $quiz_results['result_id'] ] ) : $dash,
+			__( 'File', 'qsm-certificate' )           => QSM_Admin_UI::button( __( 'View certificate', 'qsm-certificate' ), array( 'icon' => 'eye', 'size' => 'sm', 'href' => $url, 'attrs' => array( 'target' => '_blank' ) ) ),
+		);
+		foreach ( $rows as $label => $control ) {
+			echo QSM_Admin_UI::field_row(
+				array(
+					'label'   => $label,
+					'control' => '<div class="qsm-certificate-ui-result-value">' . $control . '</div>',
+				)
+			);
+		}
+	} else {
+		echo '<p class="qsm-ui-small qsm-certificate-ui-result-empty">' . esc_html__( 'No certificate has been generated for this result yet.', 'qsm-certificate' ) . '</p>';
+	}
+	$foot  = '<form class="qsm-certificate-ui-generate" action="" method="post">' . wp_nonce_field( 'certificate', 'certificate_nonce', true, false );
+	$foot .= $exists ? '<span class="qsm-ui-small qsm-ui-foot-left">' . esc_html__( 'Regenerating replaces the current PDF.', 'qsm-certificate' ) . '</span>' : '';
+	$foot .= QSM_Admin_UI::button( $exists ? __( 'Regenerate Certificate', 'qsm-certificate' ) : __( 'Generate Certificate', 'qsm-certificate' ), array( 'variant' => 'primary', 'type' => 'submit' ) );
+	$foot .= '</form>';
+	echo QSM_Admin_UI::card_close( $foot );
+	// phpcs:enable
 }
 
 /**

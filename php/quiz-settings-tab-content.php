@@ -553,7 +553,7 @@ function qsm_certificate_popups_for_templates( $certificate_template_from_script
                 </main>
                 <footer class="qsm-popup__footer">
                     <?php if ( $kit ) { ?>
-                    <button type="button" class="qsm-ui-btn" data-micromodal-close><?php esc_html_e( 'Cancel', 'qsm-certificate' ); ?></button>
+                    <button type="button" class="qsm-ui-btn qsm-ui-foot-left" data-micromodal-close><?php esc_html_e( 'Cancel', 'qsm-certificate' ); ?></button>
                     <?php } ?>
                     <button type="submit" class="qsm-popup__btn <?php echo $kit ? 'qsm-ui-btn qsm-ui-btn-primary' : 'button button-primary'; ?> qsm-template-name-update-popup-btn" id="qsm-template-name-update-popup-btn"><?php esc_html_e( 'Update Template Name', 'qsm-certificate' ); ?></button>
                 </footer>

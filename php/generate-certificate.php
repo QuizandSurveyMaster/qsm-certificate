@@ -538,25 +538,73 @@ function qsm_certificate_add_attachments_to_phpmailer( $phpmailer ) {
     remove_action( 'phpmailer_init', 'qsm_certificate_add_attachments_to_phpmailer', 10 );
 }
 
+/**
+ * Returns the unique_id (public token) of the result a certificate belongs to.
+ *
+ * Certificate IDs are "<quiz prefix><result unique_id>", so they must be built
+ * from the result being rendered, never from "the newest result of the quiz":
+ * that is another applicant's row as soon as a second submission exists.
+ *
+ * @param array $quiz_array Result/variables array (needs result_unique_id or result_id).
+ * @return string unique_id, or '' when the result cannot be identified (e.g. template preview).
+ */
+function qsm_certificate_get_result_unique_id( $quiz_array ) {
+	global $wpdb;
+
+	if ( ! empty( $quiz_array['result_unique_id'] ) && is_string( $quiz_array['result_unique_id'] ) ) {
+		return $quiz_array['result_unique_id'];
+	}
+	if ( ! empty( $quiz_array['result_id'] ) ) {
+		$unique_id = $wpdb->get_var( $wpdb->prepare(
+			"SELECT unique_id FROM {$wpdb->prefix}mlw_results WHERE result_id = %d",
+			intval( $quiz_array['result_id'] )
+		) );
+		return $unique_id ? (string) $unique_id : '';
+	}
+	return '';
+}
+
+/**
+ * Certificate ID stored with a result (legacy quiz_results blob or structured meta).
+ *
+ * @param int $result_id Result ID.
+ * @return string Stored certificate ID, or ''.
+ */
+function qsm_certificate_get_stored_certificate_id( $result_id ) {
+	$result_id = intval( $result_id );
+	if ( ! $result_id || ! function_exists( 'qsm_certificate_get_certificate_ids' ) ) {
+		return '';
+	}
+	$ids = qsm_certificate_get_certificate_ids( array( $result_id ) );
+	return isset( $ids[ $result_id ] ) ? (string) $ids[ $result_id ] : '';
+}
+
 function qsm_certificate_id_variable( $content, $mlw_quiz_array ) {
 	global $mlwQuizMasterNext;
-    global $wpdb;
 
-    if ( isset( $mlw_quiz_array['quiz_id'] ) && ! empty( $mlw_quiz_array['quiz_id'] ) ) {
-        $quiz_id = intval( $mlw_quiz_array['quiz_id'] );
+	if ( false === strpos( $content, '%CERTIFICATE_ID%' ) ) {
+		return $content;
+	}
 
-        $unique_id = $wpdb->get_row( $wpdb->prepare(
-            "SELECT unique_id FROM {$wpdb->prefix}mlw_results WHERE quiz_id = %d ORDER BY result_id DESC LIMIT 1",
-            $quiz_id
-        ) );
+	if ( isset( $mlw_quiz_array['quiz_id'] ) && ! empty( $mlw_quiz_array['quiz_id'] ) ) {
+		$quiz_options         = $mlwQuizMasterNext->quiz_settings->get_quiz_options();
+		$qsm_quiz_settings    = maybe_unserialize( $quiz_options->quiz_settings );
+		$certificate_settings = isset( $qsm_quiz_settings['certificate_settings'] ) ? maybe_unserialize( $qsm_quiz_settings['certificate_settings'] ) : array();
 
-	$quiz_options        = $mlwQuizMasterNext->quiz_settings->get_quiz_options();
-	$qsm_quiz_settings   = maybe_unserialize( $quiz_options->quiz_settings );
+		$certificate_id = '';
+		if ( isset( $certificate_settings['certificate_id'] ) ) {
+			$unique_id = qsm_certificate_get_result_unique_id( $mlw_quiz_array );
+			$stored_id = ! empty( $mlw_quiz_array['result_id'] ) ? qsm_certificate_get_stored_certificate_id( $mlw_quiz_array['result_id'] ) : '';
 
-    $certificate_settings = isset($qsm_quiz_settings['certificate_settings']) ? maybe_unserialize($qsm_quiz_settings['certificate_settings'] ) : [];
-	$certificate_id = isset($certificate_settings['certificate_id']) ? $certificate_settings['certificate_id'] . $unique_id->unique_id : "";
-	$content = str_replace( '%CERTIFICATE_ID%', $certificate_id, $content );
-    }
+			if ( '' !== $unique_id && '' !== $stored_id && substr( $stored_id, -strlen( $unique_id ) ) === $unique_id ) {
+				// The ID issued with this result: keep it, so regenerating never changes it.
+				$certificate_id = $stored_id;
+			} elseif ( '' !== $unique_id ) {
+				$certificate_id = $certificate_settings['certificate_id'] . $unique_id;
+			}
+		}
+		$content = str_replace( '%CERTIFICATE_ID%', $certificate_id, $content );
+	}
 	return $content;
 }
 

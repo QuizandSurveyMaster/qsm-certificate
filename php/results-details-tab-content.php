@@ -325,32 +325,52 @@ function qsm_bulk_delete_certificates() {
 }
 
 add_filter( 'qsm_results_array', 'qsm_addon_certificate_get_certificate_ids', 10, 2 );
+/**
+ * Stores the certificate ID with the result being submitted.
+ *
+ * Runs before core inserts the row, so the ID must come from the unique_id
+ * core is about to save, not from the newest row in the table (that is the
+ * previous submission's row).
+ */
 function qsm_addon_certificate_get_certificate_ids( $results_array, $qmn_array_for_variables ) {
     global $wpdb, $mlwQuizMasterNext;
-    
+
     if ( isset( $qmn_array_for_variables['quiz_id'] ) && ! empty( $qmn_array_for_variables['quiz_id'] ) ) {
         $quiz_id = intval( $qmn_array_for_variables['quiz_id'] );
-        
+
         $mlwQuizMasterNext->pluginHelper->prepare_quiz( $quiz_id );
-        
+
         $quiz_options        = $mlwQuizMasterNext->quiz_settings->get_quiz_options();
         $qsm_quiz_settings   = maybe_unserialize( $quiz_options->quiz_settings );
-        
-        $certificate_settings = isset( $qsm_quiz_settings['certificate_settings'] ) ? 
-            maybe_unserialize( $qsm_quiz_settings['certificate_settings'] ) : array();
-        
-        $unique_id = $wpdb->get_row( $wpdb->prepare(
-            "SELECT unique_id FROM {$wpdb->prefix}mlw_results WHERE quiz_id = %d ORDER BY result_id DESC LIMIT 1",
-            $quiz_id
-        ) );
 
-        $certificate_prefix = isset( $certificate_settings['certificate_id'] ) ? 
-            $certificate_settings['certificate_id'] : '-';
-            
-        $certificate_id = $certificate_prefix . $unique_id->unique_id;
-        
-        $results_array['certificate_id'] = $certificate_id;
+        $certificate_settings = isset( $qsm_quiz_settings['certificate_settings'] ) ?
+            maybe_unserialize( $qsm_quiz_settings['certificate_settings'] ) : array();
+
+        $unique_id = '';
+        if ( ! empty( $_POST['update_result'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only, mirrors core's submit handler.
+            // Core updates an existing row and keeps its unique_id.
+            $unique_id = (string) $wpdb->get_var( $wpdb->prepare(
+                "SELECT unique_id FROM {$wpdb->prefix}mlw_results WHERE result_id = %d AND quiz_id = %d",
+                intval( wp_unslash( $_POST['update_result'] ) ), // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $quiz_id
+            ) );
+        } elseif ( ! empty( $_REQUEST['qsm_unique_key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            // Same key and validation core uses for the row it inserts next.
+            $key = sanitize_text_field( wp_unslash( $_REQUEST['qsm_unique_key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            if ( preg_match( '/^[a-f0-9]{13,32}$/D', $key ) ) {
+                $unique_id = $key;
+            }
+        }
+
+        // If the unique_id core will use is unknown (core generates its own), store
+        // nothing rather than a wrong ID; %CERTIFICATE_ID% is built from the row.
+        if ( '' !== $unique_id ) {
+            $certificate_prefix = isset( $certificate_settings['certificate_id'] ) ?
+                $certificate_settings['certificate_id'] : '-';
+
+            $results_array['certificate_id'] = $certificate_prefix . $unique_id;
+        }
     }
-    
+
     return $results_array;
 }

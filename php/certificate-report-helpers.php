@@ -393,6 +393,7 @@ function qsm_certificate_build_quiz_results( $results_data ) {
 		'total_questions'        => $results_data->total ?? 0,
 		'comments'               => $results[2] ?? '',
 		'question_answers_array' => $results[1] ?? array(),
+		'contact'                => $results['contact'] ?? array(),
 		'result_id'              => (int) $results_data->result_id,
 	);
 }

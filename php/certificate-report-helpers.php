@@ -186,7 +186,13 @@ function qsm_certificate_file_expiry( $file_name ) {
 }
 
 /**
- * Certificate IDs (stored in quiz_results at submission) for the given results.
+ * Certificate IDs for the given results, as the verifier understands them.
+ *
+ * A certificate ID is "<quiz prefix><result unique_id>" and the verifier resolves
+ * it by its last 13 characters. Versions up to 2.5.0 stored the previous
+ * submission's ID with each result, so a stored ID is used only when it ends
+ * with the row's own unique_id; otherwise the ID is rebuilt from the quiz's
+ * current prefix and the row's unique_id (what a regenerated PDF prints).
  *
  * @param int[] $result_ids Result IDs.
  * @return array result_id => certificate ID
@@ -194,9 +200,10 @@ function qsm_certificate_file_expiry( $file_name ) {
 function qsm_certificate_get_certificate_ids( $result_ids ) {
 	global $wpdb, $mlwQuizMasterNext;
 
-	$ids = array();
+	$ids      = array();
+	$prefixes = array();
 	foreach ( array_chunk( array_map( 'intval', $result_ids ), 500 ) as $chunk ) {
-		$rows = $wpdb->get_results( "SELECT result_id, quiz_results FROM {$wpdb->prefix}mlw_results WHERE result_id IN (" . implode( ',', $chunk ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- intval'd IDs.
+		$rows = $wpdb->get_results( "SELECT result_id, quiz_id, unique_id, quiz_results FROM {$wpdb->prefix}mlw_results WHERE result_id IN (" . implode( ',', $chunk ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- intval'd IDs.
 		foreach ( (array) $rows as $row ) {
 			if (
 				empty( $row->quiz_results ) &&
@@ -207,12 +214,52 @@ function qsm_certificate_get_certificate_ids( $result_ids ) {
 			} else {
 				$data = maybe_unserialize( $row->quiz_results );
 			}
-			if ( is_array( $data ) && ! empty( $data['certificate_id'] ) ) {
-				$ids[ (int) $row->result_id ] = $data['certificate_id'];
+			$stored    = ( is_array( $data ) && ! empty( $data['certificate_id'] ) && is_string( $data['certificate_id'] ) ) ? $data['certificate_id'] : '';
+			$unique_id = (string) $row->unique_id;
+
+			if ( '' === $unique_id ) {
+				// No unique_id to check against (very old rows): keep what was stored.
+				if ( '' !== $stored ) {
+					$ids[ (int) $row->result_id ] = $stored;
+				}
+				continue;
+			}
+			if ( '' !== $stored && substr( $stored, -strlen( $unique_id ) ) === $unique_id ) {
+				$ids[ (int) $row->result_id ] = $stored;
+				continue;
+			}
+
+			$quiz_id = (int) $row->quiz_id;
+			if ( ! array_key_exists( $quiz_id, $prefixes ) ) {
+				$prefixes[ $quiz_id ] = qsm_certificate_get_quiz_id_prefix( $quiz_id );
+			}
+			if ( null !== $prefixes[ $quiz_id ] ) {
+				$ids[ (int) $row->result_id ] = $prefixes[ $quiz_id ] . $unique_id;
 			}
 		}
 	}
 	return $ids;
+}
+
+/**
+ * The quiz's current certificate ID prefix (certificate_settings['certificate_id']).
+ *
+ * @param int $quiz_id Quiz ID.
+ * @return string|null Prefix, or null when the quiz has no certificate ID setting.
+ */
+function qsm_certificate_get_quiz_id_prefix( $quiz_id ) {
+	global $wpdb;
+
+	$quiz_settings = $wpdb->get_var( $wpdb->prepare( "SELECT quiz_settings FROM {$wpdb->prefix}mlw_quizzes WHERE quiz_id = %d", $quiz_id ) );
+	$quiz_settings = $quiz_settings ? maybe_unserialize( $quiz_settings ) : array();
+	if ( ! is_array( $quiz_settings ) || empty( $quiz_settings['certificate_settings'] ) ) {
+		return null;
+	}
+	$certificate_settings = maybe_unserialize( $quiz_settings['certificate_settings'] );
+	if ( ! is_array( $certificate_settings ) || ! isset( $certificate_settings['certificate_id'] ) || ! is_scalar( $certificate_settings['certificate_id'] ) ) {
+		return null;
+	}
+	return (string) $certificate_settings['certificate_id'];
 }
 
 /**

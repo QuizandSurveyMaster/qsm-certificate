@@ -263,6 +263,17 @@ function qsm_addon_certificate_details_tabs_content() {
     qsm_certificate_report_render_list( $enabled_quizzes, $filters );
 }
 
+/**
+ * Whether a (sanitized) file name is a certificate PDF. The delete handlers only
+ * remove PDFs from uploads/qsm-certificates/, never other files kept there.
+ *
+ * @param string $file_name Sanitized basename.
+ * @return bool
+ */
+function qsm_certificate_is_pdf_name( $file_name ) {
+    return (bool) preg_match( '/\.pdf$/iD', $file_name );
+}
+
 add_action( 'wp_ajax_delete_certificate', 'qsm_delete_certificate' );
 function qsm_delete_certificate() {
     global $wp_filesystem;
@@ -272,14 +283,20 @@ function qsm_delete_certificate() {
     }
     WP_Filesystem();
 
-    check_ajax_referer( 'bulk_delete_certificates_action', 'security', false );
+    // The third argument used to be false, which ignored a failed nonce check.
+    if ( ! check_ajax_referer( 'bulk_delete_certificates_action', 'security', false ) ) {
+        wp_send_json_error( esc_html__( 'Nonce verification failed.', 'qsm-certificate' ) );
+    }
+    if ( ! current_user_can( 'view_qsm_quiz_result' ) ) {
+        wp_send_json_error( esc_html__( 'You do not have permission to delete certificates.', 'qsm-certificate' ) );
+    }
 
     $upload_dir      = wp_upload_dir();
     $certificate_dir = trailingslashit( $upload_dir['basedir'] ) . 'qsm-certificates/';
 
     $file_name = isset( $_POST['file_name'] ) ? sanitize_file_name( wp_unslash( $_POST['file_name'] ) ) : '';
 
-    if ( ! empty( $file_name ) ) {
+    if ( ! empty( $file_name ) && qsm_certificate_is_pdf_name( $file_name ) ) {
         $file_to_delete = $certificate_dir . $file_name;
 
         if ( $wp_filesystem->exists( $file_to_delete ) ) {
@@ -305,6 +322,9 @@ function qsm_bulk_delete_certificates() {
     if ( ! isset( $_POST['bulk_delete_certificates_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['bulk_delete_certificates_nonce'] ) ), 'bulk_delete_certificates_action' ) ) {
         wp_send_json_error( esc_html__( 'Nonce verification failed.', 'qsm-certificate' ) );
     }
+    if ( ! current_user_can( 'view_qsm_quiz_result' ) ) {
+        wp_send_json_error( esc_html__( 'You do not have permission to delete certificates.', 'qsm-certificate' ) );
+    }
 
     $upload_dir      = wp_upload_dir();
     $certificate_dir = trailingslashit( $upload_dir['basedir'] ) . 'qsm-certificates/';
@@ -312,6 +332,9 @@ function qsm_bulk_delete_certificates() {
     if ( isset( $_POST['certificates'] ) && is_array( wp_unslash( $_POST['certificates'] ) ) ) {
         foreach ( wp_unslash( $_POST['certificates'] ) as $certificate_name ) {
             $file_name      = sanitize_file_name( $certificate_name );
+            if ( '' === $file_name || ! qsm_certificate_is_pdf_name( $file_name ) ) {
+                continue;
+            }
             $file_to_delete = $certificate_dir . $file_name;
 
             if ( $wp_filesystem->exists( $file_to_delete ) ) {

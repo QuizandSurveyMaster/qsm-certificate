@@ -455,21 +455,25 @@ function qsm_addon_certificate_expiry_check() {
 	$current_int  = intval( date( 'Ymd' ) );
 	$expiry_date  = ( $expiry_int > 0 ) ? DateTime::createFromFormat( 'Ymd', $expiry_int ) : false;
 	$expiry_date  = $expiry_date ? $expiry_date->format( 'd F Y' ) : esc_html__( 'NA', 'qsm-certificate' );
-	$exp_time     = $expiry_date ? date( 'd-m-Y', strtotime( $expiry_date ) ) : '';
-	$exp_date     = str_replace( '-', '', $exp_time );
 	$is_valid     = ( $current_int <= $expiry_int ) || ( 0 === $expiry_int );
 	$status_color = $is_valid ? 'green' : 'red';
 	$status_text  = $is_valid ? esc_html__( 'This Certificate is valid', 'qsm-certificate' ) : esc_html__( 'This Certificate is Invalid', 'qsm-certificate' );
 	$status_icon  = $is_valid ? 'dashicons-yes' : 'dashicons-no-alt';
 
-	$upload_dir        = wp_upload_dir();
-	$certificate_dir   = trailingslashit( $upload_dir['basedir'] ) . 'qsm-certificates/';
-	$encoded_time_taken = md5( $quiz_results['time_taken'] );
-	$filename          = "{$quiz_results['quiz_id']}-{$quiz_results['timer']}-{$encoded_time_taken}-{$quiz_results['total_points']}-{$quiz_results['total_score']}-{$exp_date}.pdf";
-	$certificate_url   = trailingslashit( $upload_dir['baseurl'] ) . 'qsm-certificates/' . $filename;
-
-	if ( ! file_exists( $certificate_dir . $filename ) ) {
-		$certificate_url = '';
+	// Find this result's PDF the way the generator names it ({quiz}-{result}-{md5(time_taken)}-*.pdf).
+	// Rebuilding the full name here never matched: it used the timer instead of the result ID, and
+	// the expiry from the ID instead of the one in the file name.
+	$certificate_url = '';
+	$filename        = qsm_certificate_find_existing_file(
+		array(
+			'quiz_id'    => $result_data->quiz_id,
+			'result_id'  => $result_data->result_id,
+			'time_taken' => $result_data->time_taken,
+		)
+	);
+	if ( '' !== $filename ) {
+		$upload_dir      = wp_upload_dir();
+		$certificate_url = trailingslashit( $upload_dir['baseurl'] ) . 'qsm-certificates/' . rawurlencode( $filename );
 	}
 
 	wp_send_json_success(
